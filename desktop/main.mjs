@@ -100,6 +100,25 @@ ipcMain.handle('art', async (e, id, size) => {
 /* ---------- Podcast-Downloads ---------- */
 const dlDir = () => { const d = path.join(dataDir(), 'Podcasts'); fs.mkdirSync(d, { recursive: true }); return d; };
 const safe = k => String(k).replace(/[^A-Za-z0-9._-]/g, '_');
+/* Podcast-Dateien brauchen die richtige Endung, sonst spielt Chromium sie nicht ab (früher alles „.audio“) */
+const AUDIO_EXT = ['.mp3', '.m4a', '.aac', '.ogg', '.opus', '.wav', '.flac', '.audio'];
+function sniffExt(file) {
+  try {
+    const fd = fs.openSync(file, 'r'), b = Buffer.alloc(12); fs.readSync(fd, b, 0, 12, 0); fs.closeSync(fd);
+    if (b.slice(4, 8).toString() === 'ftyp') return '.m4a';
+    if (b.slice(0, 4).toString() === 'OggS') return '.ogg';
+    if (b.slice(0, 4).toString() === 'fLaC') return '.flac';
+    if (b.slice(0, 4).toString() === 'RIFF') return '.wav';
+    if (b[0] === 0xff && (b[1] & 0xf6) === 0xf0) return '.aac';
+    return '.mp3';                                    // ID3-Kopf oder MPEG-Rahmen
+  } catch { return '.mp3'; }
+}
+function withExt(file) {
+  if (!file.endsWith('.audio')) return file;
+  const nf = file.slice(0, -6) + sniffExt(file);
+  try { fs.renameSync(file, nf); return nf; } catch { return file; }
+}
+const dlFile = key => { for (const x of AUDIO_EXT) { const p = path.join(dlDir(), safe(key) + x); if (fs.existsSync(p)) return p; } return null; };
 const running = new Map();
 
 ipcMain.handle('download', async (e, key, url) => {
@@ -122,21 +141,24 @@ ipcMain.handle('download', async (e, key, url) => {
     }
     await new Promise((res, rej) => ws.end(err => (err ? rej(err) : res())));
     fs.renameSync(part, out);
-    return { path: out, size: fs.statSync(out).size };
+    const fin = withExt(out);
+    return { path: fin, size: fs.statSync(fin).size };
   } catch (err) {
     try { fs.unlinkSync(part); } catch { /* egal */ }
     throw new Error(ac.signal.aborted ? 'abgebrochen' : 'Download fehlgeschlagen: ' + err.message);
   } finally { running.delete(key); }
 });
 ipcMain.handle('cancelDownload', (e, key) => { const a = running.get(key); if (a) a.abort(); });
-ipcMain.handle('deleteDownload', (e, key) => { try { fs.unlinkSync(path.join(dlDir(), safe(key) + '.audio')); } catch { /* egal */ } });
+ipcMain.handle('deleteDownload', (e, key) => { try { const p = dlFile(key); if (p) fs.unlinkSync(p); } catch { /* egal */ } });
 ipcMain.handle('listDownloads', () => {
   const files = [];
   for (const n of fs.readdirSync(dlDir())) {
     const p = path.join(dlDir(), n);
     if (n.endsWith('.part')) { try { fs.unlinkSync(p); } catch { /* egal */ } continue; }
-    if (!n.endsWith('.audio')) continue;
-    files.push({ name: n.slice(0, -6), path: p, size: fs.statSync(p).size });
+    const ext = AUDIO_EXT.find(x => n.endsWith(x));
+    if (!ext) continue;
+    const fp = withExt(p);
+    files.push({ name: n.slice(0, -ext.length), path: fp, size: fs.statSync(fp).size });
   }
   let free = 0;
   try { const s = fs.statfsSync(dlDir()); free = s.bavail * s.bsize; } catch { /* egal */ }

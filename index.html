@@ -2151,7 +2151,7 @@ function epClick(e,ctx){
 }
 
 /* Abspielen: gewählte Folge, danach "Meine Liste" */
-function epTrack(e){const p=podById.get(e.pid)||{};return{key:'p:'+e.k,uri:pdl[e.k]?'file://'+pdl[e.k].p:e.u,title:e.t,artist:p.title||'',album:p.title||'',art:e.i||p.art||''};}
+function epTrack(e){const p=podById.get(e.pid)||{};return{key:'p:'+e.k,uri:pdl[e.k]?(DESKTOP?'file://'+pdl[e.k].p.split('/').map(encodeURIComponent).join('/'):'file://'+pdl[e.k].p):e.u,title:e.t,artist:p.title||'',album:p.title||'',art:e.i||p.art||''};}
 async function playEp(k,ctx){
   const e=eps.get(k);if(!e)return;
   let keys;
@@ -2367,6 +2367,7 @@ function dlClean(){clearTimeout(dlCleanT);dlCleanT=setTimeout(()=>{if(!dlAutoDel
 async function dlSync(){if(!NET)return;try{const r=await Music.listDownloads();const have=new Set((r.files||[]).map(f=>f.name));
   let ch=false;for(const k of Object.keys(pdl))if(!have.has(k)){delete pdl[k];ch=true;}
   for(const f of r.files||[])if(!pdl[f.name]&&eps.has(f.name)){pdl[f.name]={p:f.path,sz:f.size,t:Date.now()};ch=true;}
+  for(const f of r.files||[])if(pdl[f.name]&&pdl[f.name].p!==f.path){pdl[f.name].p=f.path;ch=true;}   // Datei bekam die richtige Endung
   if(ch){saveDl();pcRenderHome();}dlFree=r.free||0;}catch(e){}}
 let dlFree=0;
 /* Automatisch laden: neueste Folgen der markierten Podcasts, nur im WLAN */
