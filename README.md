@@ -5,6 +5,10 @@ Einfacher Musik-Player für Android, der die Musik auf dem Handy abspielt – mi
 - Bibliothek nach Alben (mit Cover), Interpreten, Ordnern oder Titeln
 - Suche, Zufall, Wiederholen, eigene Playlists
 - Spielt im Hintergrund weiter, Steuerung in Benachrichtigung und Sperrbildschirm
+- Reiter **TV**: Live-Fernsehen – alle Öffentlich-Rechtlichen (Senderliste aus ÖR Live) und weitere frei verfügbare Sender (aus dem offenen Verzeichnis iptv-org, z. B. n-tv, WELT, Regionalsender)
+  - Wischen ↑/↓ auf dem Bild schaltet um, → zurück zum letzten Sender, Doppeltipp = Vollbild (am Handy auch: quer halten)
+  - Am PC: Pfeiltasten ↑↓, Zifferntasten für den Senderplatz, `F` Vollbild, Leertaste Pause
+  - ♥ markiert Lieblingssender („Meine“); Untertitel sind aus; Musik und TV halten sich gegenseitig an
 - Reiter **Zeitung**: PDF-Ausgaben (z. B. DIE ZEIT) aus lokalen Ordnern – die App sucht auf Wunsch selbst nach Ordnern mit PDFs
   - Seitenansicht: Doppeltipp zoomt auf die Spalte, „Spalte ›“ springt weiter; Zoom mit zwei Fingern (PC: Strg + Mausrad)
   - Lesemodus: Artikel als Fließtext mit großer Schrift, hell/dunkel, Inhaltsverzeichnis mit Suche

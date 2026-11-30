@@ -447,6 +447,54 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .res .th.rl img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff}
 .res.cur .n{color:var(--acc)}
 .res .add svg.i{width:20px;height:20px}
+/* ---------- TV ---------- */
+#tv{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);padding-top:calc(var(--safe-t) + 10px)}
+#tv .top{padding:0 16px}
+.tvbody{flex:1;overflow-y:auto;padding:6px 14px calc(var(--safe-b) + 30px)}
+.tvset{border-radius:20px;padding:12px 12px 10px;
+  background:radial-gradient(120% 90% at 30% 0%,#4a3a2e,#2a201a 55%,#1b1511);box-shadow:0 12px 28px #000a,inset 0 1px 0 #ffffff28,inset 0 -2px 0 #0006}
+.tvscr{position:relative;aspect-ratio:16/9;border-radius:14px/12px;overflow:hidden;background:#050505;
+  box-shadow:inset 0 0 0 2px #000,inset 0 0 30px #000,0 0 0 3px #15100c;touch-action:pan-x;user-select:none;-webkit-user-select:none}
+.tvscr video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.tvscr::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(130% 100% at 30% 0%,#ffffff12,#0000 45%);box-shadow:inset 0 0 40px #0009}
+.tvsnow{position:absolute;inset:-20%;opacity:0;pointer-events:none;transition:opacity .3s;
+  background:repeating-radial-gradient(circle at 17% 32%,#fff3 0 1px,#0000 1px 3px),repeating-radial-gradient(circle at 73% 61%,#fff2 0 1px,#0000 1px 2px),#222;animation:tvsnow .18s steps(3) infinite}
+.tvscr.busy .tvsnow,.tvscr.off .tvsnow{opacity:.55}
+.tvscr.off .tvsnow{opacity:.18;animation:none}
+@keyframes tvsnow{0%{transform:translate(0,0)}33%{transform:translate(-5%,3%)}66%{transform:translate(4%,-4%)}100%{transform:translate(0,0)}}
+.tvmsg{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;color:#ddd;font-size:14px;padding:0 20px;text-shadow:0 1px 3px #000;pointer-events:none}
+.tvosd{position:absolute;left:12px;top:10px;display:flex;align-items:center;gap:10px;opacity:0;transition:opacity .35s;pointer-events:none;z-index:2}
+.tvscr.ui .tvosd,.tvscr.osd .tvosd{opacity:1}
+.tvosd .nr{font:800 30px/1 ui-monospace,monospace;color:#7dff8a;text-shadow:0 0 8px #3dff5a,0 2px 3px #000}
+.tvosd .nm{font-weight:800;font-size:16px;color:#fff;text-shadow:0 1px 4px #000,0 0 2px #000}
+.tvctl{position:absolute;left:0;right:0;bottom:0;display:flex;justify-content:center;gap:14px;padding:30px 10px 10px;z-index:2;
+  background:linear-gradient(0deg,#000a,#0000);opacity:0;pointer-events:none;transition:opacity .3s}
+.tvscr.ui .tvctl{opacity:1;pointer-events:auto}
+.tvctl button{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:#0008;color:#fff}
+.tvctl button svg.i{width:22px;height:22px}
+.tvbar{display:flex;align-items:center;gap:10px;margin-top:10px}
+.tvlcd{flex:none;min-width:48px;height:38px;padding:0 8px;border-radius:7px;background:#0d1a0f;box-shadow:inset 0 2px 5px #000c;
+  display:grid;place-items:center;font:800 22px/1 ui-monospace,monospace;color:#7dff8a;text-shadow:0 0 8px #3dff5a88}
+.tvinfo{flex:1;min-width:0}
+.tvinfo .n{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvinfo .s{color:#cdbca9;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvbar .ibtn{width:40px;height:40px;background:#0004;flex:none}
+.tvbar .ibtn svg.i{width:20px;height:20px}
+.tvbar .ibtn.on svg.i{color:#ff6b6b;fill:#ff6b6b}
+.res.tvc{cursor:pointer}
+.res .th.tl{width:56px;height:42px;border-radius:7px;display:grid;place-items:center;font-weight:900;font-size:14px;letter-spacing:-.02em;color:#fff;text-shadow:0 1px 2px #0006;flex:none}
+.res .pos{width:24px;flex:none;text-align:right;color:var(--mute);font:700 13px ui-monospace,monospace}
+.res.tvc.cur .n{color:var(--acc)}
+.res .add.on svg.i{color:#ff6b6b;fill:#ff6b6b}
+/* Vollbild */
+#tv.full{z-index:40;bottom:0!important;padding:0;background:#000}
+#tv.full .top,#tv.full .tvbar,#tv.full .tvlist{display:none}
+#tv.full .tvbody{padding:0;overflow:hidden}
+#tv.full .tvset{height:100%;border-radius:0;padding:0;background:#000;box-shadow:none}
+#tv.full .tvscr{aspect-ratio:auto;height:100%;border-radius:0;box-shadow:none}
+#tv.full .tvscr::after{display:none}
+@media (min-width:900px){.tvbody{max-width:980px;margin:0 auto;width:100%}}
 /* ---------- Plattenkiste ---------- */
 .pick .cratebtn{flex:0 0 78px;padding:0;background:none!important;position:relative;overflow:visible}
 .minicrate{position:absolute;left:4px;right:4px;bottom:0;height:50px}
@@ -522,7 +570,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 
 /* ---------- Reiter-Leiste unten ---------- */
 :root{--navh:calc(60px + var(--safe-b))}
-#main,#radio,#pod,#zt,#orga{bottom:var(--navh)!important}
+#main,#radio,#tv,#pod,#zt,#orga{bottom:var(--navh)!important}
 #main{padding-bottom:12px!important}
 .ttl{margin:0;font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--mute);font-weight:700}
 .tabbar{position:absolute;left:0;right:0;bottom:0;height:var(--navh);padding-bottom:var(--safe-b);z-index:9;display:flex;
@@ -838,6 +886,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <symbol id="i-max" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8l11-5"/><circle cx="16" cy="14.5" r="3"/><path d="M5.5 12.5h5M5.5 16.5h5"/></symbol>
+  <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M8 2l4 3 4-3M8 22h8"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></symbol>
   <symbol id="i-dl2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
@@ -966,6 +1015,42 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <div id="rList"></div>
   </div>
 </div>
+<!-- TV -->
+<div id="tv" class="hidden">
+  <div class="top">
+    <button class="ibtn" id="tvFavBtn" aria-label="Meine Sender"><svg class="i"><use href="#i-heart"/></svg></button>
+    <h1 class="ttl">TV</h1>
+    <button class="ibtn" id="tvSearchBtn" aria-label="Sender suchen"><svg class="i"><use href="#i-search"/></svg></button>
+  </div>
+  <div class="tvbody">
+    <div class="tvset">
+      <div class="tvscr off" id="tvScr">
+        <video id="tvVideo" playsinline webkit-playsinline preload="none"></video>
+        <div class="tvsnow"></div>
+        <div class="tvmsg" id="tvMsg">Wähle unten einen Sender</div>
+        <div class="tvosd"><span class="nr" id="tvOsdNr"></span><span class="nm" id="tvOsdNm"></span></div>
+        <div class="tvctl">
+          <button id="tvUp" aria-label="Nächster Sender"><svg class="i"><use href="#i-up"/></svg></button>
+          <button id="tvPP" aria-label="Pause"><svg class="i f"><use href="#i-pause" id="tvPPIco"/></svg></button>
+          <button id="tvDn" aria-label="Vorheriger Sender"><svg class="i"><use href="#i-down"/></svg></button>
+          <button id="tvFs" aria-label="Vollbild"><svg class="i"><use href="#i-max"/></svg></button>
+        </div>
+      </div>
+      <div class="tvbar">
+        <div class="tvlcd" id="tvLcd">--</div>
+        <div class="tvinfo"><div class="n" id="tvName">Kein Sender</div><div class="s" id="tvSub">Wischen ↑↓ schaltet um · Doppeltipp = Vollbild</div></div>
+        <button class="ibtn" id="tvFav" aria-label="Favorit"><svg class="i"><use href="#i-heart"/></svg></button>
+        <button class="ibtn" id="tvFs2" aria-label="Vollbild"><svg class="i"><use href="#i-max"/></svg></button>
+      </div>
+    </div>
+    <div class="tvlist">
+      <label class="search" style="margin-top:14px"><svg class="i" style="width:20px;height:20px"><use href="#i-search"/></svg>
+        <input id="tvQ" type="search" placeholder="Sender suchen" autocomplete="off"></label>
+      <div class="chips" id="tvChips" style="margin-top:10px"></div>
+      <div id="tvList"></div>
+    </div>
+  </div>
+</div>
 <!-- Podcasts -->
 <div id="pod" class="hidden">
   <div class="top">
@@ -1002,6 +1087,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 <nav class="tabbar" id="tabbar">
   <button data-tab="music"><svg class="i"><use href="#i-vinyl"/></svg><span>Platten</span></button>
   <button data-tab="radio"><svg class="i"><use href="#i-radio"/></svg><span>Radio</span></button>
+  <button data-tab="tv"><svg class="i"><use href="#i-tv"/></svg><span>TV</span></button>
   <button data-tab="pod"><svg class="i"><use href="#i-mic"/></svg><span>Podcasts</span></button>
   <button data-tab="zt"><svg class="i"><use href="#i-news"/></svg><span>Zeitung</span></button>
   <button data-tab="orga"><svg class="i"><use href="#i-cal"/></svg><span>Orga</span></button>
@@ -1353,7 +1439,9 @@ function onState(s){
   if(!s||s.ready===false)return;
   s={...s};
   if(!s.count){delete s.index;s.id='';}   // Dienst hat nichts geladen: zuletzt aufgelegte Platte nur anzeigen
+  const wasPlaying=!!S.playing;
   Object.assign(S,s);lastPosAt=Date.now();
+  if(S.playing&&!wasPlaying&&window.TV_READY&&!$('#tvVideo').paused&&Date.now()-window.tvAt>4000)tvStop();   // Musik startet -> TV aus
   if(s.index!=null&&!/^[pr]:/.test(String(s.id||''))) store.set('qi',s.index);
   render();
 }
@@ -1782,6 +1870,7 @@ function back(){
   const x=nav.pop();
   if(!x)return !!(window.tpBack&&window.tpBack());
   if(x==='kino'){loKinoClose();return true;}
+  if(x==='tvfull'){nav.push(x);window.tvFullOff();return true;}
   if(x==='pile'){if(PL.pick){plUnpick();nav.push('pile');}else{nav.push('pile');plClose();}return true;}
   if(x==='crate'){$('#crateOv').classList.remove('show');crate.open=false;crate.loadId++;clearTimeout(crate.hideT);$('#main').style.visibility='';}
   else if(x==='menu'){$('#menu').classList.remove('show');$('#dim').classList.remove('show');}
@@ -3697,6 +3786,236 @@ function demoStations(p){
   return Promise.resolve(n.filter((x,i)=>!p.tag||x[1].includes(p.tag==='classical'?'classical':p.tag)||i<2).map((x,i)=>{const st={id:'demo'+i,name:x[0],url:'https://example.org/'+i,logo:'data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="18" fill="${x[2]}"/><text x="50" y="62" font-family="sans-serif" font-size="34" font-weight="800" fill="#fff" text-anchor="middle">${x[0].split(' ').map(w=>w[0]).join('')}</text></svg>`),tags:x[1],cc:'DE',codec:'MP3',br:128,hls:false};rStations.set(st.id,st);return st;}));
 }
 
+/* ===================== TV =====================
+   Live-Fernsehen: die Öffentlich-Rechtlichen (Senderliste aus ÖR Live) und weitere frei
+   verfügbare Sender aus dem offenen Verzeichnis iptv-org (Deutschland, Österreich, Schweiz).
+   Umschalten wie am Fernseher: wischen ↑↓, am PC Pfeiltasten. Untertitel bleiben aus. */
+const TV_BUILTIN=[["Das Erste","https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8","oer"],["ZDF","https://zdf-hls-15.akamaized.net/hls/live/2016498/de/veryhigh/master.m3u8","oer"],["BR Süd","https://mcdn.br.de/br/fs/bfs_sued/hls/de/master.m3u8","oer"],["3sat","https://zdf-hls-18.akamaized.net/hls/live/2016501/dach/veryhigh/master.m3u8","oer"],["ARTE","https://artesimulcast.akamaized.net/hls/live/2030993/artelive_de/index.m3u8","oer"],["ZDFneo","https://zdf-hls-16.akamaized.net/hls/live/2016499/de/veryhigh/master.m3u8","oer"],["ZDFinfo","https://zdf-hls-17.akamaized.net/hls/live/2016500/de/veryhigh/master.m3u8","oer"],["ONE","https://mcdn-one.ard.de/ardone/hls/master.m3u8","oer"],["phoenix","https://zdf-hls-19.akamaized.net/hls/live/2016502/de/veryhigh/master.m3u8","oer"],["tagesschau24","https://tagesschau.akamaized.net/hls/live/2020115/tagesschau/tagesschau_1/master.m3u8","oer"],["ARD alpha","https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8","oer"],["KiKA","https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8","oer"],["BR Nord","https://mcdn.br.de/br/fs/bfs_nord/hls/de/master.m3u8","oer"],["HR","https://hrhlsde.akamaized.net/hls/live/2024526/hrhlsde/master.m3u8","oer"],["MDR Sachsen","https://mdrtvsnhls.akamaized.net/hls/live/2016928/mdrtvsn/master.m3u8","oer"],["MDR Sachsen-Anhalt","https://mdrtvsahls.akamaized.net/hls/live/2016879/mdrtvsa/master.m3u8","oer"],["MDR Thüringen","https://mdrtvthhls.akamaized.net/hls/live/2016880/mdrtvth/master.m3u8","oer"],["NDR Hamburg","https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_hh/master.m3u8","oer"],["NDR Mecklenburg-Vorpommern","https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8","oer"],["NDR Niedersachsen","https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8","oer"],["NDR Schleswig-Holstein","https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_sh/master.m3u8","oer"],["Radio Bremen","https://rbhlslive.akamaized.net/hls/live/2020435/rbfs/master.m3u8","oer"],["RBB Berlin","https://rbb-hls-berlin.akamaized.net/hls/live/2017824/rbb_berlin/master.m3u8","oer"],["RBB Brandenburg","https://rbb-hls-brandenburg.akamaized.net/hls/live/2017825/rbb_brandenburg/master.m3u8","oer"],["SR","https://srfs.akamaized.net/hls/live/689649/srfsgeo/index.m3u8","oer"],["SWR Baden-Württemberg","https://swrbwd-hls.akamaized.net/hls/live/2018672/swrbwd/master.m3u8","oer"],["SWR Rheinland-Pfalz","https://swrrpd-hls.akamaized.net/hls/live/2018676/swrrpd/master.m3u8","oer"],["WDR","https://wdrfs247.akamaized.net/hls/live/681509/wdr_msl4_fs247/index.m3u8","oer"],["Welt","https://w-live2weltcms.akamaized.net/hls/live/2041019/Welt-LivePGM/index.m3u8","priv"]];
+const tvKey=s=>norm(s).replace(/\b(hd|fernsehen|tv)\b/g,'').replace(/[^a-z0-9]/g,'');
+const tvAll=new Map();
+TV_BUILTIN.forEach(([name,url,grp])=>tvAll.set('b:'+tvKey(name),{id:'b:'+tvKey(name),name,urls:[url],grp,cc:'DE',note:''}));
+const tvBuiltinKeys=new Set(TV_BUILTIN.map(x=>tvKey(x[0])).concat(['ard','daserstehd','brsud','brnord','swr','ndr','mdr','rbb','kika']));
+let tvFav=store.get('tvfav',[]),tvChip=store.get('tvchip','oer'),tvLast=store.get('tvlast',[]);
+let tvMore=store.get('tvmore',null);   // {t, list}
+function tvApplyMore(){if(!tvMore)return;tvMore.list.forEach(c=>{if(!tvAll.has(c.id))tvAll.set(c.id,c);});}
+tvApplyMore();
+const tvCol=id=>{const h=parseInt(hash(id),36)%360;return`hsl(${h} 45% 38%)`;};
+const TV_ABBR={'Das Erste':'1','tagesschau24':'TS24','ARD alpha':'α','Radio Bremen':'RB','phoenix':'PHX','KiKA':'KiKA','ZDFneo':'neo','ZDFinfo':'info','Welt':'WELT'};
+const tvAbbr=n=>{if(TV_ABBR[n])return TV_ABBR[n];const w=n.replace(/[^\p{L}\p{N} ]/gu,' ').trim().split(/\s+/);
+  if(w.length>1)return(w[0].length<=4?w[0]+' '+w[1][0]:w.slice(0,3).map(x=>/^\d+$/.test(x)?x:x[0]).join('')).toUpperCase();return n.slice(0,4).toUpperCase();};
+
+/* Weitere Sender: Playlisten von iptv-org lesen (alle 3 Tage neu) */
+function tvParse(txt,cc){
+  const out=[];const L=txt.split(/\r?\n/);
+  for(let i=0;i<L.length;i++){
+    const l=L[i];if(!l.startsWith('#EXTINF'))continue;
+    let u='';for(let j=i+1;j<L.length;j++){const x=L[j].trim();if(!x||x.startsWith('#'))continue;u=x;i=j;break;}
+    if(!/^https?:\/\//i.test(u)||NATIVE&&!/^https:/i.test(u))continue;   // Handy-App lädt keine unverschlüsselten Videos
+    const q=l.lastIndexOf('",'),raw=(q>=0?l.slice(q+2):l.slice(l.indexOf(',')+1)).trim();
+    const geo=/\[Geo-blocked\]/i.test(raw),n24=/\[Not 24\/7\]/i.test(raw),res=+((raw.match(/\((\d+)p\)/)||[0,0])[1]);
+    const name=raw.replace(/\s*\(\d+p\)/g,'').replace(/\s*\[[^\]]*\]/g,'').trim();
+    if(!name||(geo&&cc!=='DE'))continue;                   // nur im Ausland gesperrt -> hier nutzlos
+    if(/\b(EN|English|Arabic|Espa[nñ]ol|Russian|Vietnam|Asia|Fran[cç]ais|T[uü]rk)\b/i.test(name))continue;
+    if(/^RT\b/.test(name)||/\s(AU|BR|ES|UK|US|SD)$/.test(name))continue;   // gesperrte Staatssender, Auslandsableger
+    out.push({name,url:u,res,n24,cc});
+  }
+  return out;
+}
+async function tvLoadMore(force){
+  if(!force&&tvMore&&Date.now()-tvMore.t<3*864e5)return;
+  if(!NET&&!force)return;
+  const by=new Map();
+  for(const cc of ['de','at','ch']){
+    let txt='';
+    for(const u of ['https://raw.githubusercontent.com/iptv-org/iptv/master/streams/'+cc+'.m3u','https://iptv-org.github.io/iptv/countries/'+cc+'.m3u']){
+      try{const r=await fetch(u);if(r.ok){txt=await r.text();break;}}catch(e){}}
+    tvParse(txt,cc.toUpperCase()).forEach(x=>{
+      const k=tvKey(x.name);if(!k||tvBuiltinKeys.has(k))return;
+      const c=by.get(k)||{id:'m:'+k,name:x.name,urls:[],grp:'more',cc:x.cc,note:'',_s:[]};
+      c._s.push(x);by.set(k,c);});
+  }
+  if(!by.size)throw new Error('Senderverzeichnis nicht erreichbar');
+  const list=[...by.values()].map(c=>{c._s.sort((a,b)=>(a.n24-b.n24)||(b.res-a.res));
+    c.urls=[...new Set(c._s.map(x=>x.url))].slice(0,4);c.note=c._s.every(x=>x.n24)?'nicht rund um die Uhr':'';delete c._s;return c;})
+    .sort((a,b)=>a.name.localeCompare(b.name,'de'));
+  tvMore={t:Date.now(),list};store.set('tvmore',tvMore);tvApplyMore();
+}
+
+/* Wiedergabe: am Handy spielt Android HLS selbst, am PC (und als Ausweg) hls.js */
+window.tvAt=0;const tvV=$('#tvVideo');let tvHls=null,tvCh=null,tvUi=0,tvTry=0,tvTimer=0,tvMode='';
+const tvLoadHls=()=>window.Hls?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/hls.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
+function tvDetach(){clearTimeout(tvTimer);if(tvHls){try{tvHls.destroy();}catch(e){}tvHls=null;}
+  try{tvV.pause();tvV.removeAttribute('src');tvV.load();}catch(e){}}
+function tvStop(){tvTry++;tvDetach();tvScrState();}
+window.tvStop=tvStop;
+const tvMsg=t=>{$('#tvMsg').textContent=t||'';};
+function tvScrState(){
+  const s=$('#tvScr'),on=!!tvCh&&!tvV.paused;
+  s.classList.toggle('off',!tvCh||!s.classList.contains('busy')&&!tvV.currentSrc&&!tvHls);
+  $('#tvPPIco').setAttribute('href',on?'#i-pause':'#i-play');
+}
+async function tvPlay(ch,ui=0,mode){
+  if(!ch)return;
+  const my=++tvTry;tvCh=ch;tvUi=ui;window.tvAt=Date.now();
+  if(!ui&&!mode){tvLast=[ch.id,...tvLast.filter(x=>x!==ch.id)].slice(0,10);store.set('tvlast',tvLast);}
+  if(S.playing)ctl('pause');                                   // Musik/Radio anhalten
+  tvDetach();
+  const s=$('#tvScr');s.classList.add('busy');s.classList.remove('off');tvMsg('');
+  tvRender();tvOsd();
+  const url=ch.urls[ui];
+  const nat=!!tvV.canPlayType('application/vnd.apple.mpegurl');
+  tvMode=mode||(NATIVE&&nat?'native':(window.MediaSource||window.ManagedMediaSource)?'hls':nat?'native':'hls');
+  tvTimer=setTimeout(()=>{if(my===tvTry)tvFail(my);},25000);
+  try{
+    if(tvMode==='native'){tvV.src=url;}
+    else{await tvLoadHls();if(my!==tvTry)return;
+      if(!window.Hls||!Hls.isSupported())throw new Error('HLS');
+      tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3});
+      tvHls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&my===tvTry){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!tvHls._rec){tvHls._rec=1;tvHls.recoverMediaError();}else tvFail(my);}});
+      tvHls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,()=>{try{tvHls.subtitleTrack=-1;}catch(e){}});
+      tvHls.loadSource(url);tvHls.attachMedia(tvV);}
+    await tvV.play().catch(()=>{});
+  }catch(e){if(my===tvTry)tvFail(my);}
+}
+/* Andere Adresse, dann anderer Abspieler, dann aufgeben */
+function tvFail(my){
+  if(my!==tvTry||!tvCh)return;
+  if(tvUi+1<tvCh.urls.length)return tvPlay(tvCh,tvUi+1,tvMode);
+  if(tvMode==='native'&&(window.MediaSource||window.ManagedMediaSource))return tvPlay(tvCh,0,'hls');
+  tvTry++;tvDetach();const s=$('#tvScr');s.classList.remove('busy');s.classList.add('off');
+  tvMsg(tvCh.name+' ist gerade nicht erreichbar');tvScrState();
+}
+tvV.addEventListener('playing',()=>{clearTimeout(tvTimer);$('#tvScr').classList.remove('busy');tvMsg('');tvScrState();});
+tvV.addEventListener('waiting',()=>$('#tvScr').classList.add('busy'));
+tvV.addEventListener('pause',tvScrState);
+tvV.addEventListener('error',()=>{if(tvV.getAttribute('src'))tvFail(tvTry);});
+tvV.textTracks&&tvV.textTracks.addEventListener('addtrack',e=>{try{e.track.mode='disabled';}catch(x){}});   // Untertitel aus
+
+/* Listen und Umschalten */
+const tvIsFav=id=>tvFav.includes(id);
+function tvList(chip){
+  const all=[...tvAll.values()];
+  if(chip==='oer')return all.filter(c=>c.grp==='oer');
+  if(chip==='more')return all.filter(c=>c.grp!=='oer');
+  return tvFav.map(id=>tvAll.get(id)).filter(Boolean);
+}
+let tvShown=[];
+function tvZapList(){const l=tvList(tvChip);return tvCh&&l.some(c=>c.id===tvCh.id)?l:tvCh&&tvShown.some(c=>c.id===tvCh.id)?tvShown:l.length?l:tvList('oer');}
+function tvZap(d){const l=tvZapList();if(!l.length)return;
+  let i=tvCh?l.findIndex(c=>c.id===tvCh.id):-1;i=i<0?0:(i+d+l.length)%l.length;tvPlay(l[i]);}
+function tvBackCh(){const id=tvLast.find(x=>!tvCh||x!==tvCh.id);const c=id&&tvAll.get(id);if(c)tvPlay(c);}
+function tvNr(){if(!tvCh)return'';const i=tvZapList().findIndex(c=>c.id===tvCh.id);return i<0?'':String(i+1).padStart(2,'0');}
+let tvOsdT=0;
+function tvOsd(){const s=$('#tvScr');$('#tvOsdNr').textContent=tvNr();$('#tvOsdNm').textContent=tvCh?tvCh.name:'';
+  s.classList.add('osd');clearTimeout(tvOsdT);tvOsdT=setTimeout(()=>s.classList.remove('osd'),3500);}
+let tvUiT=0;
+function tvShowUi(on){const s=$('#tvScr');clearTimeout(tvUiT);s.classList.toggle('ui',on);if(on)tvUiT=setTimeout(()=>s.classList.remove('ui'),4000);}
+function tvRender(){
+  $('#tvLcd').textContent=tvNr()||'--';
+  $('#tvName').textContent=tvCh?tvCh.name:'Kein Sender';
+  if(tvCh)$('#tvSub').textContent=[tvCh.grp==='oer'?'Öffentlich-rechtlich':'Frei empfangbar',tvCh.cc!=='DE'?tvCh.cc:'',tvCh.note].filter(Boolean).join(' · ');
+  const f=$('#tvFav');f.classList.toggle('hidden',!tvCh);f.classList.toggle('on',!!tvCh&&tvIsFav(tvCh.id));
+  document.querySelectorAll('#tvList .res').forEach(r=>r.classList.toggle('cur',!!tvCh&&r.dataset.tv===tvCh.id));
+  tvScrState();
+}
+function tvRow(c,i){
+  return `<div class="res tvc" data-tv="${esc(c.id)}"><div class="pos">${i+1}</div><div class="th tl" style="background:${tvCol(c.id)}">${esc(tvAbbr(c.name))}</div>
+    <div class="tx"><div class="n">${esc(c.name)}</div><div class="s">${esc([c.grp==='oer'?'Öffentlich-rechtlich':c.cc==='DE'?'Deutschland':c.cc==='AT'?'Österreich':'Schweiz',c.note].filter(Boolean).join(' · '))}</div></div>
+    <button class="add${tvIsFav(c.id)?' on':''}" data-tvfav="${esc(c.id)}" aria-label="Favorit"><svg class="i"><use href="#i-heart"/></svg></button></div>`;
+}
+let tvLoading=false;
+function tvRenderList(){
+  const box=$('#tvList');if(!box)return;
+  const q=norm($('#tvQ').value.trim());
+  document.querySelectorAll('#tvChips button').forEach(b=>b.classList.toggle('on',!q&&b.dataset.c===tvChip));
+  if(q)tvShown=[...tvAll.values()].filter(c=>norm(c.name).includes(q));
+  else tvShown=tvList(tvChip);
+  let h='';
+  if(!q&&tvChip==='fav'&&!tvShown.length)h='<div class="hint" style="padding:22px 10px">Noch keine Lieblingssender.<br>Tippe bei einem Sender auf ♥, dann landet er hier – in der Reihenfolge, in der du sie markierst.</div>';
+  else if(!q&&tvChip==='more'&&!tvShown.length)h=tvLoading?'<div class="spin" style="margin:24px auto"></div>':'<div class="hint">Senderverzeichnis gerade nicht erreichbar.<br><button class="bandbtn" id="tvRetry" style="margin-top:10px">Nochmal versuchen</button></div>';
+  else h=tvShown.length?tvShown.map(tvRow).join(''):'<div class="hint">Keine Sender gefunden.</div>';
+  if(!q&&tvChip==='more'&&tvShown.length)h+=`<div class="hint" style="padding:16px 10px;font-size:12.5px">Weitere Sender aus dem offenen Verzeichnis iptv-org. Manche senden nicht rund um die Uhr oder fallen mal aus.</div>`;
+  box.innerHTML=h;
+  const rb=$('#tvRetry');if(rb)rb.onclick=()=>tvMoreLoad(true);
+  tvRender();
+}
+async function tvMoreLoad(force){
+  if(tvLoading)return;tvLoading=true;tvRenderList();
+  try{await tvLoadMore(force);}catch(e){if(force)toast('Senderverzeichnis nicht erreichbar');}
+  tvLoading=false;tvRenderList();
+}
+function tvToggleFav(id){tvFav=tvIsFav(id)?tvFav.filter(x=>x!==id):[...tvFav,id];store.set('tvfav',tvFav);
+  toast(tvIsFav(id)?'Zu „Meine Sender“ hinzugefügt':'Aus „Meine Sender“ entfernt');tvRenderList();}
+
+/* Vollbild: am PC echtes Vollbild, am Handy füllt das Bild den Schirm (Handy quer halten) */
+function tvFull(on){
+  const t=$('#tv');if(on===t.classList.contains('full'))return;
+  t.classList.toggle('full',on);
+  if(on){pushNav('tvfull');if(!NATIVE&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}
+  else{nav=nav.filter(x=>x!=='tvfull');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
+  tvShowUi(false);
+}
+window.tvFullOff=()=>tvFull(false);
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!NATIVE)tvFull(false);});
+if(NATIVE&&window.matchMedia){const mq=matchMedia('(orientation: landscape)');
+  const f=()=>{if(curTab==='tv'&&tvCh)tvFull(mq.matches);};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f);}
+
+function tvShow(){
+  tvRenderList();
+  if(tvChip==='more'||!tvMore||Date.now()-tvMore.t>3*864e5)tvMoreLoad(false);
+  // wie ein Fernseher: zuletzt gesehener Sender läuft an (außer es spielt gerade Musik)
+  const c=tvCh||tvAll.get(tvLast[0]);
+  if(c&&!(tvV.currentSrc||tvHls)){if(S.playing){tvCh=c;tvRender();tvMsg('Tippen: '+c.name+' einschalten');}else tvPlay(c);}
+}
+function tvHide(){if(tvCh&&(tvV.currentSrc||tvHls))tvStop();tvFull(false);}
+function tvInit(){
+  $('#tvChips').innerHTML=[['oer','Öffentlich-Rechtliche'],['more','Weitere Sender'],['fav','♥ Meine']].map(c=>`<button data-c="${c[0]}">${esc(c[1])}</button>`).join('');
+  $('#tvChips').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;tvChip=b.dataset.c;store.set('tvchip',tvChip);$('#tvQ').value='';
+    if(tvChip==='more')tvMoreLoad(false);tvRenderList();};
+  let t;$('#tvQ').oninput=()=>{clearTimeout(t);t=setTimeout(tvRenderList,250);};
+  $('#tvList').onclick=e=>{
+    const f=e.target.closest('[data-tvfav]');if(f){tvToggleFav(f.dataset.tvfav);return;}
+    const r=e.target.closest('[data-tv]');if(!r)return;const c=tvAll.get(r.dataset.tv);if(!c)return;
+    if(tvCh&&tvCh.id===c.id&&!tvV.paused)return tvOsd();tvPlay(c);
+    $('#tv .tvbody').scrollTo({top:0,behavior:'smooth'});
+  };
+  $('#tvFav').onclick=()=>{if(tvCh)tvToggleFav(tvCh.id);};
+  $('#tvFavBtn').onclick=()=>{tvChip='fav';store.set('tvchip',tvChip);$('#tvQ').value='';tvRenderList();};
+  $('#tvSearchBtn').onclick=()=>$('#tvQ').focus();
+  $('#tvUp').onclick=e=>{e.stopPropagation();tvZap(1);tvShowUi(true);};
+  $('#tvDn').onclick=e=>{e.stopPropagation();tvZap(-1);tvShowUi(true);};
+  $('#tvPP').onclick=e=>{e.stopPropagation();tvShowUi(true);
+    if(!tvCh)return;if(tvV.paused||!(tvV.currentSrc||tvHls))tvPlay(tvCh);else{tvV.pause();}};   // weiter = wieder live
+  $('#tvFs').onclick=e=>{e.stopPropagation();tvFull(!$('#tv').classList.contains('full'));};
+  $('#tvFs2').onclick=()=>tvFull(true);
+  // Bildschirm: tippen = Tasten, Doppeltipp = Vollbild, wischen ↑↓ = umschalten, → = letzter Sender
+  const s=$('#tvScr');let p=null,lastTap=0,tapT=0;
+  s.addEventListener('pointerdown',e=>{if(e.target.closest('.tvctl button'))return;p={x:e.clientX,y:e.clientY,t:Date.now()};});
+  s.addEventListener('pointerup',e=>{if(!p)return;const dx=e.clientX-p.x,dy=e.clientY-p.y;const q=p;p=null;
+    if(Math.abs(dy)>45&&Math.abs(dy)>Math.abs(dx)){tvZap(dy<0?1:-1);return;}
+    if(dx>60&&Math.abs(dx)>Math.abs(dy)){tvBackCh();return;}
+    if(Date.now()-q.t>500)return;
+    if(!tvCh){toast('Wähle unten einen Sender');return;}
+    if(!tvV.currentSrc&&!tvHls){tvPlay(tvCh);return;}
+    if(Date.now()-lastTap<320){clearTimeout(tapT);lastTap=0;tvFull(!$('#tv').classList.contains('full'));return;}
+    lastTap=Date.now();clearTimeout(tapT);tapT=setTimeout(()=>tvShowUi(!s.classList.contains('ui')),330);});
+  s.addEventListener('pointercancel',()=>{p=null;});
+  document.addEventListener('keydown',e=>{
+    if(curTab!=='tv'||document.querySelector('.view.open')||/INPUT|TEXTAREA/.test(document.activeElement?.tagName))return;
+    const k=e.key;
+    if(k==='ArrowUp'||k==='PageUp'){tvZap(1);}
+    else if(k==='ArrowDown'||k==='PageDown'){tvZap(-1);}
+    else if(k==='ArrowLeft'||k==='Backspace'){tvBackCh();}
+    else if(k==='f'||k==='F'){tvFull(!$('#tv').classList.contains('full'));}
+    else if(k==='Escape'){tvFull(false);}
+    else if(k===' '){$('#tvPP').click();}
+    else if(/^[0-9]$/.test(k)){clearTimeout(tvInit.nT);tvInit.n=(tvInit.n||'')+k;$('#tvLcd').textContent=tvInit.n;
+      tvInit.nT=setTimeout(()=>{const l=tvZapList(),i=+tvInit.n-1;tvInit.n='';if(l[i])tvPlay(l[i]);else tvRender();},1200);}
+    else return;
+    e.preventDefault();
+  });
+}
+
 /* ===================== PLATTENKISTE =====================
    Zufällige Alben mit Cover stehen in einer Holzkiste. Wischen blättert sie durch:
    die vordere Platte kippt nach vorne weg, die nächste steht frei. Mit Schwung und Einrasten. */
@@ -4325,15 +4644,17 @@ setInterval(()=>ogReminders(),60*6e4);
 /* Reiter umschalten */
 let curTab=store.get('tab2','music');
 function setTab(t){curTab=t;store.set('tab2',t);if(window.LO_READY)setTimeout(loUpdate,0);if(t==='music'&&window.kbKick)setTimeout(kbKick,50);
-  $('#main').classList.toggle('hidden',t!=='music');$('#radio').classList.toggle('hidden',t!=='radio');$('#pod').classList.toggle('hidden',t!=='pod');$('#zt').classList.toggle('hidden',t!=='zt');$('#orga').classList.toggle('hidden',t!=='orga');
+  $('#main').classList.toggle('hidden',t!=='music');$('#radio').classList.toggle('hidden',t!=='radio');$('#tv').classList.toggle('hidden',t!=='tv');$('#pod').classList.toggle('hidden',t!=='pod');$('#zt').classList.toggle('hidden',t!=='zt');$('#orga').classList.toggle('hidden',t!=='orga');
   document.querySelectorAll('#tabbar button').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));
   if(t==='orga')orgaShow();
   if(t==='pod'){pcRenderHome();pcMini();refreshAll(false);}
   if(t==='zt'){ztRenderHome();ztScan(false);}
   if(t==='radio')rRender();
+  if(t==='tv')tvShow();else if(window.TV_READY)tvHide();
   if(t==='music')requestAnimationFrame(fitMain);}
 $('#tabbar').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)setTab(b.dataset.tab);};
 rInit();
+tvInit();window.TV_READY=true;
 setTab(curTab);
 dlSync();
 setInterval(()=>refreshAll(false),30*6e4);
