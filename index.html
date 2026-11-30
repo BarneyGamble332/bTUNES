@@ -463,7 +463,17 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #tv.full .tvctl{padding-bottom:calc(var(--safe-b) + 14px)}
 #tv.full .tvosd{left:calc(env(safe-area-inset-left) + 16px);top:calc(env(safe-area-inset-top) + 12px)}
 #tv.full .tvscr::after{display:none}
-@media (min-width:900px){.tvbody{max-width:980px;margin:0 auto;width:100%}}
+@media (min-width:900px){#tv:not(.full) .tvbody{max-width:980px;margin:0 auto;width:100%}}
+/* Großer Bildschirm (Linux): Fernseher links so groß wie das Fenster erlaubt, Senderliste rechts */
+@media (min-width:1100px) and (min-aspect-ratio:4/3){
+  #tv:not(.full) .tvbody{max-width:none;display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:22px;align-items:start;overflow:hidden;padding:6px 22px 16px;min-height:0}
+  #tv:not(.full) .tvset{width:100%;max-width:calc((100vh - var(--navh) - var(--safe-t) - 150px)*16/9);justify-self:center}
+  #tv:not(.full) .tvlist{height:100%;min-height:0;overflow-y:auto;padding-right:4px}
+  #tv:not(.full) .tvlist .tvseg{margin-top:0}
+}
+/* Bildformat: ganzes Bild oder Schirm füllen */
+#tvVideo.fill{object-fit:cover}
+#tv.full .tvscr.idle{cursor:none}
 /* ---------- Plattenkiste ---------- */
 .pick .cratebtn{flex:0 0 78px;padding:0;background:none!important;position:relative;overflow:visible}
 .minicrate{position:absolute;left:4px;right:4px;bottom:0;height:50px}
@@ -856,6 +866,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8l11-5"/><circle cx="16" cy="14.5" r="3"/><path d="M5.5 12.5h5M5.5 16.5h5"/></symbol>
   <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M8 2l4 3 4-3M8 22h8"/></symbol>
+  <symbol id="i-fit" viewBox="0 0 24 24"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M6.5 12h11M6.5 12l2.5-2.5M6.5 12l2.5 2.5M17.5 12L15 9.5M17.5 12L15 14.5"/></symbol>
   <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></symbol>
@@ -1003,6 +1014,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
           <button id="tvUp" aria-label="Nächster Sender"><svg class="i"><use href="#i-up"/></svg></button>
           <button id="tvPP" aria-label="Pause"><svg class="i f"><use href="#i-pause" id="tvPPIco"/></svg></button>
           <button id="tvDn" aria-label="Vorheriger Sender"><svg class="i"><use href="#i-down"/></svg></button>
+          <button id="tvFit" aria-label="Bildformat"><svg class="i"><use href="#i-fit"/></svg></button>
           <button id="tvFs" aria-label="Vollbild"><svg class="i"><use href="#i-max"/></svg></button>
         </div>
       </div>
@@ -2926,7 +2938,7 @@ function tvOsd(){const s=$('#tvScr');$('#tvOsdNr').textContent=tvNr();const ns=t
   if(tvCh&&!ns)tvEpgGet(tvCh).then(()=>{if(tvNowShow(tvCh)&&s.classList.contains('osd')){tvOsd();tvRender();}});
   s.classList.add('osd');clearTimeout(tvOsdT);tvOsdT=setTimeout(()=>s.classList.remove('osd'),3500);}
 let tvUiT=0;
-function tvShowUi(on){const s=$('#tvScr');clearTimeout(tvUiT);s.classList.toggle('ui',on);if(on)tvUiT=setTimeout(()=>s.classList.remove('ui'),4000);}
+function tvShowUi(on){const s=$('#tvScr');clearTimeout(tvUiT);s.classList.toggle('ui',on);s.classList.toggle('idle',!on);if(on)tvUiT=setTimeout(()=>{s.classList.remove('ui');s.classList.add('idle');},on===2?2500:4000);}
 function tvRender(){
   $('#tvLcd').textContent=tvNr()||'--';
   $('#tvName').textContent=tvCh?tvCh.name:'Kein Sender';
@@ -3138,6 +3150,14 @@ function tvInit(){
     if(!tvCh)return;if(tvV.paused||!(tvV.currentSrc||tvHls))tvPlay(tvCh);else{tvV.pause();}};   // weiter = wieder live
   $('#tvFs').onclick=e=>{e.stopPropagation();tvFull(!$('#tv').classList.contains('full'));};
   $('#tvFs2').onclick=()=>tvFull(true);
+  let tvFill=store.get('tvfill',false);tvV.classList.toggle('fill',tvFill);
+  const tvFitToggle=()=>{tvFill=!tvFill;store.set('tvfill',tvFill);tvV.classList.toggle('fill',tvFill);
+    toast(tvFill?'Bild füllt den Schirm (Ränder werden abgeschnitten)':'Ganzes Bild');};
+  $('#tvFit').onclick=e=>{e.stopPropagation();tvFitToggle();tvShowUi(true);};
+  tvInit.fit=tvFitToggle;
+  // Am PC: Maus bewegen zeigt die Tasten, nach kurzer Zeit verschwinden sie samt Mauszeiger
+  if(!NATIVE){let mx=0,my=0;$('#tvScr').addEventListener('mousemove',e=>{if(Math.abs(e.clientX-mx)+Math.abs(e.clientY-my)<4)return;mx=e.clientX;my=e.clientY;if(tvCh)tvShowUi(2);});
+    $('#tvScr').addEventListener('wheel',e=>{if(!tvCh||!$('#tv').classList.contains('full'))return;e.preventDefault();clearTimeout(tvInit.wT);tvInit.wT=setTimeout(()=>tvZap(e.deltaY<0?1:-1),120);},{passive:false});}
   // Bildschirm: tippen = Tasten, Doppeltipp = Vollbild, wischen ↑↓ = umschalten, → = letzter Sender
   const s=$('#tvScr');let p=null,lastTap=0,tapT=0;
   s.addEventListener('pointerdown',e=>{if(e.target.closest('.tvctl button'))return;p={x:e.clientX,y:e.clientY,t:Date.now()};});
@@ -3158,6 +3178,7 @@ function tvInit(){
     else if(k==='ArrowLeft'||k==='Backspace'){tvBackCh();}
     else if(k==='f'||k==='F'){tvFull(!$('#tv').classList.contains('full'));}
     else if(k==='Escape'){tvFull(false);}
+    else if(k==='z'||k==='Z'){tvInit.fit();}
     else if(k===' '){$('#tvPP').click();}
     else if(/^[0-9]$/.test(k)){clearTimeout(tvInit.nT);tvInit.n=(tvInit.n||'')+k;$('#tvLcd').textContent=tvInit.n;
       tvInit.nT=setTimeout(()=>{const l=tvZapList(),i=+tvInit.n-1;tvInit.n='';if(l[i])tvPlay(l[i]);else tvRender();},1200);}
