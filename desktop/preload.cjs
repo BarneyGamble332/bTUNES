@@ -17,10 +17,6 @@ contextBridge.exposeInMainWorld('desktop', {
   saveFile: (n, t) => ipcRenderer.invoke('saveFile', n, t),
   asrPaths: () => ipcRenderer.invoke('asrPaths'),
   asrWasm: () => ipcRenderer.invoke('asrWasm'),
-  findPdfFolders: () => ipcRenderer.invoke('findPdfFolders'),
-  listPdfs: f => ipcRenderer.invoke('listPdfs', f),
-  readPdf: p => ipcRenderer.invoke('readPdf', p),
-  toggleMax: () => ipcRenderer.invoke('toggleMax'),
   onDl: cb => ipcRenderer.on('dl', (e, v) => cb(v)),
   onScan: cb => ipcRenderer.on('scanProgress', (e, v) => cb(v)),
 });
