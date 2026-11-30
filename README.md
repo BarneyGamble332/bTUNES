@@ -8,7 +8,8 @@ Einfacher Musik-Player für Android, der die Musik auf dem Handy abspielt – mi
 - Reiter **TV**: Live-Fernsehen – alle Öffentlich-Rechtlichen (Senderliste aus ÖR Live) und weitere frei verfügbare Sender (aus dem offenen Verzeichnis iptv-org, z. B. n-tv, WELT, Regionalsender)
   - Wischen ↑/↓ auf dem Bild schaltet um, → zurück zum letzten Sender, Doppeltipp = Vollbild (am Handy auch: quer halten)
   - Am PC: Pfeiltasten ↑↓, Zifferntasten für den Senderplatz, `F` Vollbild, Leertaste Pause
-  - ♥ markiert Lieblingssender („Meine“); Untertitel sind aus; Musik und TV halten sich gegenseitig an
+  - ♥ markiert Lieblingssender („Meine“), am Griff ≡ lässt sich ihre Reihenfolge ziehen; Untertitel sind aus; Musik und TV halten sich gegenseitig an
+  - Umschalter **Programm**: laufende und nächste Sendung mit Fortschrittsbalken, aufklappbar mit den weiteren Sendungen – direkt von ARD, ZDF und Bundestag (private Sender liefern kein Programm)
 - Reiter **Zeitung**: PDF-Ausgaben (z. B. DIE ZEIT) aus lokalen Ordnern – die App sucht auf Wunsch selbst nach Ordnern mit PDFs
   - Seitenansicht: Doppeltipp zoomt auf die Spalte, „Spalte ›“ springt weiter; Zoom mit zwei Fingern (PC: Strg + Mausrad)
   - Lesemodus: Artikel als Fließtext mit großer Schrift, hell/dunkel, Inhaltsverzeichnis mit Suche

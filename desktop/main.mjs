@@ -66,7 +66,14 @@ function allowCors() {
     cb({ responseHeaders: h });
   });
 }
-app.whenReady().then(() => { allowCors(); createWindow(); });
+/* TV-Programm: die ZDF-Schnittstelle antwortet nur Anfragen, die wie von zdf.de kommen */
+function epgHeaders() {
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://api.zdf.de/*'] }, (d, cb) => {
+    const h = { ...d.requestHeaders, Origin: 'https://www.zdf.de', Referer: 'https://www.zdf.de/' };
+    cb({ requestHeaders: h });
+  });
+}
+app.whenReady().then(() => { allowCors(); epgHeaders(); createWindow(); });
 app.on('window-all-closed', () => app.quit());
 
 ipcMain.handle('getFolders', () => getFolders());

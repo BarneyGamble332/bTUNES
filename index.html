@@ -487,6 +487,29 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .res .pos{width:24px;flex:none;text-align:right;color:var(--mute);font:700 13px ui-monospace,monospace}
 .res.tvc.cur .n{color:var(--acc)}
 .res .add.on svg.i{color:#ff6b6b;fill:#ff6b6b}
+/* Sender / Programm */
+.tvseg{display:flex;gap:4px;margin-top:14px;padding:4px;border-radius:14px;background:var(--card)}
+.tvseg button{flex:1;height:36px;border-radius:10px;font-weight:700;font-size:14px;color:var(--mute)}
+.tvseg button.on{background:#3a312a;color:var(--txt);box-shadow:0 1px 3px #0006}
+.res .grip{width:36px;height:40px;display:grid;place-items:center;color:var(--mute);flex:none;touch-action:none;cursor:grab}
+.res .grip svg.i{width:22px;height:22px}
+.res.drag{position:relative;z-index:3;background:#2a231e;border-radius:10px;box-shadow:0 8px 20px #000a}
+.tvp{align-items:flex-start}
+.tvp .pos,.tvp .th{margin-top:4px}
+.tvp .pn{font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvp .pn b{color:var(--acc);font-weight:700;margin-right:3px}
+.pbar{height:3px;border-radius:2px;background:#3a332d;margin:5px 0 4px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--acc);border-radius:2px}
+.tvp .add.more{margin-top:4px;transition:transform .2s}
+.tvp.open .add.more{transform:rotate(180deg)}
+.tvday{margin-top:8px;border-top:1px solid #2a241f}
+.tvday .ev{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid #241f1b}
+.tvday .ev .tm{flex:none;width:42px;font:700 13px ui-monospace,monospace;color:var(--mute);padding-top:1px}
+.tvday .ev.now .tm,.tvday .ev.now .n{color:var(--acc)}
+.tvday .et{flex:1;min-width:0}.tvday .n{font-weight:600;font-size:14px;white-space:normal}
+.tvday .sub{color:var(--mute);font-size:12.5px}
+.tvday .d{color:#c9bcae;font-size:12.5px;margin-top:3px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tvosd .nm small{display:block;font-weight:600;font-size:13px;color:#eee;margin-top:2px}
 /* Vollbild */
 #tv.full{z-index:40;bottom:0!important;padding:0;background:#000}
 #tv.full .top,#tv.full .tvbar,#tv.full .tvlist{display:none}
@@ -892,6 +915,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
   <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></symbol>
   <symbol id="i-radio" viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="13" rx="2"/><path d="M6 8l11-5"/><circle cx="16" cy="14.5" r="3"/><path d="M5.5 12.5h5M5.5 16.5h5"/></symbol>
   <symbol id="i-tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2.5"/><path d="M8 2l4 3 4-3M8 22h8"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1.5"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="16.5" rx="2.5"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/><path d="M7.5 13.5h2M11 13.5h2M14.5 13.5h2M7.5 17h2M11 17h2"/></symbol>
   <symbol id="i-dl2" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></symbol>
@@ -1049,6 +1073,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       </div>
     </div>
     <div class="tvlist">
+      <div class="tvseg" id="tvSeg"><button data-v="list">Sender</button><button data-v="epg">Programm</button></div>
       <label class="search" style="margin-top:14px"><svg class="i" style="width:20px;height:20px"><use href="#i-search"/></svg>
         <input id="tvQ" type="search" placeholder="Sender suchen" autocomplete="off"></label>
       <div class="chips" id="tvChips" style="margin-top:10px"></div>
@@ -3911,14 +3936,16 @@ function tvZap(d){const l=tvZapList();if(!l.length)return;
 function tvBackCh(){const id=tvLast.find(x=>!tvCh||x!==tvCh.id);const c=id&&tvAll.get(id);if(c)tvPlay(c);}
 function tvNr(){if(!tvCh)return'';const i=tvZapList().findIndex(c=>c.id===tvCh.id);return i<0?'':String(i+1).padStart(2,'0');}
 let tvOsdT=0;
-function tvOsd(){const s=$('#tvScr');$('#tvOsdNr').textContent=tvNr();$('#tvOsdNm').textContent=tvCh?tvCh.name:'';
+function tvOsd(){const s=$('#tvScr');$('#tvOsdNr').textContent=tvNr();const ns=tvNowShow(tvCh);$('#tvOsdNm').innerHTML=tvCh?esc(tvCh.name)+(ns?`<small>${esc(ns.t)}</small>`:''):'';
+  if(tvCh&&!ns)tvEpgGet(tvCh).then(()=>{if(tvNowShow(tvCh)&&s.classList.contains('osd')){tvOsd();tvRender();}});
   s.classList.add('osd');clearTimeout(tvOsdT);tvOsdT=setTimeout(()=>s.classList.remove('osd'),3500);}
 let tvUiT=0;
 function tvShowUi(on){const s=$('#tvScr');clearTimeout(tvUiT);s.classList.toggle('ui',on);if(on)tvUiT=setTimeout(()=>s.classList.remove('ui'),4000);}
 function tvRender(){
   $('#tvLcd').textContent=tvNr()||'--';
   $('#tvName').textContent=tvCh?tvCh.name:'Kein Sender';
-  if(tvCh)$('#tvSub').textContent=[tvCh.grp==='oer'?'Öffentlich-rechtlich':'Frei empfangbar',tvCh.cc!=='DE'?tvCh.cc:'',tvCh.note].filter(Boolean).join(' · ');
+  const ns=tvNowShow(tvCh);
+  if(tvCh)$('#tvSub').textContent=ns?hm(ns.a)+'–'+hm(ns.b)+' · '+ns.t:[tvCh.grp==='oer'?'Öffentlich-rechtlich':'Frei empfangbar',tvCh.cc!=='DE'?tvCh.cc:'',tvCh.note].filter(Boolean).join(' · ');
   const f=$('#tvFav');f.classList.toggle('hidden',!tvCh);f.classList.toggle('on',!!tvCh&&tvIsFav(tvCh.id));
   document.querySelectorAll('#tvList .res').forEach(r=>r.classList.toggle('cur',!!tvCh&&r.dataset.tv===tvCh.id));
   tvScrState();
@@ -3928,17 +3955,122 @@ function tvRow(c,i){
     <div class="tx"><div class="n">${esc(c.name)}</div><div class="s">${esc([c.grp==='oer'?'Öffentlich-rechtlich':c.cc==='DE'?'Deutschland':c.cc==='AT'?'Österreich':'Schweiz',c.note].filter(Boolean).join(' · '))}</div></div>
     <button class="add${tvIsFav(c.id)?' on':''}" data-tvfav="${esc(c.id)}" aria-label="Favorit"><svg class="i"><use href="#i-heart"/></svg></button></div>`;
 }
-let tvLoading=false;
+/* ===== TV-Programm =====
+   Direkt von den Sendern: ARD-Programm-API (Das Erste, Dritte, ONE, alpha, tagesschau24, ARTE),
+   ZDF-API (ZDF, 3sat, KiKA, phoenix, ZDFinfo, ZDFneo), Bundestag (Parlamentsfernsehen).
+   Ausweg: der freie Programmdienst von Zapp/MediathekView (nur die laufende Sendung). */
+const TV_ARD={'Das Erste':'Y3JpZDovL2Rhc2Vyc3RlLmRlL2xpdmUvY2xpcC9hYmNhMDdhMy0zNDc2LTQ4NTEtYjE2Mi1mZGU4ZjY0NmQ0YzQ','tagesschau24':'Y3JpZDovL2Rhc2Vyc3RlLmRlL3RhZ2Vzc2NoYXUvbGl2ZXN0cmVhbQ',
+  'BR Süd':'Y3JpZDovL2JyLmRlL0xpdmVzdHJlYW0tQlItU8O8ZA','BR Nord':'Y3JpZDovL2JyLmRlL0xpdmVzdHJlYW0tQlItTm9yZA','HR':'Y3JpZDovL2hyLmRlL0xpdmVzdHJlYW0tSFI',
+  'MDR Thüringen':'Y3JpZDovL21kci5kZS9MaXZlc3RyZWFtLU1EUi1UaMO8cmluZ2Vu','MDR Sachsen':'Y3JpZDovL21kci5kZS9MaXZlc3RyZWFtLU1EUi1TYWNoc2Vu','MDR Sachsen-Anhalt':'Y3JpZDovL21kci5kZS9MaXZlc3RyZWFtLU1EUi1TYWNoc2VuLUFuaGFsdA',
+  'NDR Schleswig-Holstein':'Y3JpZDovL25kci5kZS9MaXZlc3RyZWFtLU5EUi1TY2hsZXN3aWctSG9sc3RlaW4','NDR Niedersachsen':'Y3JpZDovL25kci5kZS9MaXZlc3RyZWFtLU5EUi1OaWVkZXJzYWNoc2Vu',
+  'NDR Mecklenburg-Vorpommern':'Y3JpZDovL25kci5kZS9MaXZlc3RyZWFtLU5EUi1NZWNrbGVuYnVyZy1Wb3Jwb21tZXJu','NDR Hamburg':'Y3JpZDovL25kci5kZS9MaXZlc3RyZWFtLU5EUi1IYW1idXJn',
+  'Radio Bremen':'Y3JpZDovL3JhZGlvYnJlbWVuLmRlL3JhZGlvX2JyZW1lbl9saXZlc3RyZWFt','RBB Berlin':'Y3JpZDovL3JiYi1vbmxpbmUuZGUvcmJiZmVybnNlaGVuL2xpdmVfYmVybGluL3NlbmRlcGxhdHotLS1saXZlc3RyZWFtLS0tYmVybGluLS0taGxzMQ',
+  'RBB Brandenburg':'Y3JpZDovL3JiYi1vbmxpbmUuZGUvcmJiZmVybnNlaGVuL2xpdmVfYnJhbmRlbmJ1cmcvc2VuZGVwbGF0ei0tLWxpdmVzdHJlYW0tLS1icmFuZGVuYnVyZy0tLWhsczE','SR':'Y3JpZDovL3NyLW9ubGluZS5kZS8yODQ4NjAvbGl2ZXN0cmVhbQ',
+  'SWR Baden-Württemberg':'Y3JpZDovL3N3ci5kZS8xMzQ4MTA0Mg','SWR Rheinland-Pfalz':'Y3JpZDovL3N3ci5kZS8xMzQ4MTIzMA','WDR':'Y3JpZDovL3dkci5kZS9CZWl0cmFnLTNkYTY2NGRlLTE4YzItNDY1MC1hNGZmLTRmNjQxNDcyMDcyYg',
+  'ONE':'Y3JpZDovL3dkci5kZS9CZWl0cmFnLTFlNjA0YWFlLTViODctNGMzNC04ZDhmLTg4OWI1ZjE2ZDU3Mw','ARD alpha':'Y3JpZDovL2JyLmRlL0xpdmVzdHJlYW0tQVJELUFscGhh','ARTE':'Y3JpZDovL2FydGUuZGUvTGl2ZXN0cmVhbS1BUlRF'};
+const TV_ZDF={'ZDF':'zdf','3sat':'3sat','KiKA':'ki.ka','phoenix':'phoenix','ZDFinfo':'zdfinfo','ZDFneo':'ZDFneo'};
+const TV_ZAPP={'Das Erste':'das_erste','tagesschau24':'tagesschau24','BR Süd':'br_sued','BR Nord':'br_nord','HR':'hr','MDR Thüringen':'mdr_thueringen','MDR Sachsen':'mdr_sachsen',
+  'MDR Sachsen-Anhalt':'mdr_sachsen_anhalt','NDR Schleswig-Holstein':'ndr_sh','NDR Niedersachsen':'ndr_nds','NDR Mecklenburg-Vorpommern':'ndr_mv','NDR Hamburg':'ndr_hh','Radio Bremen':'rb',
+  'RBB Berlin':'rbb_berlin','RBB Brandenburg':'rbb_brandenburg','SR':'sr','SWR Baden-Württemberg':'swr_bw','SWR Rheinland-Pfalz':'swr_rp','WDR':'wdr','ONE':'one','ARD alpha':'ard_alpha','ARTE':'arte',
+  'ZDF':'zdf','3sat':'dreisat','KiKA':'kika','phoenix':'phoenix','ZDFinfo':'zdf_info','ZDFneo':'zdf_neo'};
+const TV_BT={parlamentsfernsehen1:'https://www.bundestag.de/apps/plenar/plenar/tv/tvxml/tv.xml',parlamentsfernsehen2:'https://www.bundestag.de/apps/plenar/plenar/tv/tvxml/tv2.xml'};
+const tvHasEpg=c=>!!(TV_ARD[c.name]||TV_ZDF[c.name]||TV_BT[tvKey(c.name)]);
+const tvEpg=new Map();   // Sender-ID -> {at, list:[{t,st,d,a,b}]}
+async function tvFetch(u,o={}){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),12000);
+  try{const r=await fetch(u,{...o,signal:ac.signal});if(!r.ok)throw new Error('HTTP '+r.status);return r;}finally{clearTimeout(t);}}
+const isoS=ms=>new Date(ms).toISOString().replace(/\.\d+Z$/,'Z');
+async function epgArd(id){
+  const j=await(await tvFetch('https://programm-api.ard.de/nownext/api/channel?channel='+id)).json();
+  return Object.values(j.events||{}).filter(Boolean).map(e=>({t:(e.title&&(e.title.short||e.title.long))||'',st:e.title&&e.title.subTitle||'',d:e.synopsis||'',a:Date.parse(e.startDate),b:Date.parse(e.endDate)}));
+}
+let zdfTok=null;
+async function zdfToken(){if(zdfTok)return zdfTok;
+  const t=await(await tvFetch('https://www.zdf.de/live-tv')).text();
+  const m=t.match(/videoToken[\\\s:"{]*apiToken[\\\s:"]*([\w\-.]{40,})/);if(!m)throw new Error('ZDF-Schlüssel');return zdfTok=m[1];}
+async function epgZdf(svc){
+  const get=async q=>{const tok=await zdfToken();
+    try{return(await(await tvFetch('https://api.zdf.de/cmdm/epg/broadcasts?'+q+'&tvServices='+encodeURIComponent(svc),{headers:{'Api-Auth':'Bearer '+tok,'Accept':'application/vnd.de.zdf.v1.0+json','Origin':'https://www.zdf.de'}})).json())['http://zdf.de/rels/cmdm/broadcasts']||[];}
+    catch(e){zdfTok=null;throw e;}};
+  const now=Date.now();
+  const [range,cur]=await Promise.all([get(`from=${isoS(now-3*36e5)}&to=${isoS(now+14*36e5)}&limit=60&page=1&order=asc`).catch(()=>[]),get(`to=${isoS(now)}&limit=1&page=1&order=desc`).catch(()=>[])]);
+  return [...cur,...range].map(b=>({t:b.title||'',st:b.subtitle||'',d:b.text||'',a:Date.parse(b.airtimeBegin),b:Date.parse(b.airtimeEnd)}));
+}
+async function epgBt(u){
+  const x=new DOMParser().parseFromString(await(await tvFetch(u)).text(),'text/xml');
+  const g=(n,k)=>(n.getElementsByTagName(k)[0]||{}).textContent||'';
+  return [...x.getElementsByTagName('sendung')].map(n=>({t:g(n,'langtitel').trim(),st:g(n,'live').trim(),d:g(n,'infos').trim(),a:+g(n,'anfangUnix')*1000,b:+g(n,'endeUnix')*1000}));
+}
+async function epgZapp(id){
+  const j=await(await tvFetch('https://api.zapp.mediathekview.de/v1/shows/'+id)).json();
+  return (j.shows||[]).map(s=>({t:s.title||'',st:s.subtitle||'',d:s.description||'',a:Date.parse(s.startTime),b:Date.parse(s.endTime)}));
+}
+function demoEpg(c){const now=Date.now(),h=parseInt(hash(c.id),36),T=['Tagesschau','Wetter','Dokumentation: Die Alpen','Tatort','Quiz am Abend','Nachtcafé','Reportage','Spielfilm: Die Bergretter','heute journal','Kultur kompakt'];
+  let a=Math.floor(now/18e5)*18e5-(h%3)*9e5;const l=[];for(let i=0;i<10;i++){const d=(2+(h+i)%5)*9e5;l.push({t:T[(h+i)%T.length],st:i%3?'':'Folge '+(h%40+i),d:'Beispielsendung im Vorführmodus.',a,b:a+d});a+=d;}return l;}
+const tvEpgLoad=new Map();
+function tvEpgGet(c,force){
+  if(!c||!tvHasEpg(c)&&!TV_ZAPP[c.name])return Promise.resolve(null);
+  const e=tvEpg.get(c.id),now=Date.now();
+  if(!force&&e&&now-e.at<(e.list.length?15:3)*6e4&&(!e.list.length||e.list[e.list.length-1].b>now))return Promise.resolve(e);
+  if(tvEpgLoad.has(c.id))return tvEpgLoad.get(c.id);
+  const p=(async()=>{
+    let l=[];
+    try{l=!NET?demoEpg(c):TV_ARD[c.name]?await epgArd(TV_ARD[c.name]):TV_ZDF[c.name]?await epgZdf(TV_ZDF[c.name]):TV_BT[tvKey(c.name)]?await epgBt(TV_BT[tvKey(c.name)]):[];}catch(x){l=[];}
+    const t=Date.now();
+    if(!l.some(s=>s.a<=t&&s.b>t)&&TV_ZAPP[c.name]&&NET){try{l=l.concat(await epgZapp(TV_ZAPP[c.name]));}catch(x){}}
+    const seen=new Set();
+    l=l.filter(s=>s.t&&s.a&&s.b&&s.b>t-6e4).sort((x,y)=>x.a-y.a).filter(s=>{const k=s.a+'|'+s.t;if(seen.has(k))return false;seen.add(k);return true;});
+    const r={at:Date.now(),list:l};tvEpg.set(c.id,r);tvEpgLoad.delete(c.id);return r;})();
+  tvEpgLoad.set(c.id,p);return p;
+}
+const tvNowShow=c=>{const e=c&&tvEpg.get(c.id);if(!e)return null;const t=Date.now();return e.list.find(s=>s.a<=t&&s.b>t)||null;};
+const tvNextShow=c=>{const e=c&&tvEpg.get(c.id);if(!e)return null;const t=Date.now();return e.list.find(s=>s.a>t)||null;};
+const hm=ms=>new Date(ms).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+/* Programme der gezeigten Sender nachladen (höchstens 4 gleichzeitig) */
+let tvEpgQ=0;
+async function tvEpgFill(list){
+  const my=++tvEpgQ,todo=list.filter(c=>tvHasEpg(c)||TV_ZAPP[c.name]);let i=0;
+  const work=async()=>{while(i<todo.length&&my===tvEpgQ){const c=todo[i++];const had=tvEpg.get(c.id);const r=await tvEpgGet(c);
+    if(r&&r!==had&&my===tvEpgQ){tvEpgRow(c);if(tvCh&&tvCh.id===c.id)tvRender();}}};
+  await Promise.all([work(),work(),work(),work()]);
+}
+let tvOpen=null;   // aufgeklappter Sender in der Programmansicht
+function tvEpgHtml(c){
+  const now=tvNowShow(c),nx=tvNextShow(c),e=tvEpg.get(c.id),t=Date.now();
+  if(!tvHasEpg(c)&&!TV_ZAPP[c.name])return '<div class="s">Kein Programm verfügbar</div>';
+  if(!e)return '<div class="s">Programm wird geladen…</div>';
+  if(!now&&!nx)return '<div class="s">Programm gerade nicht verfügbar</div>';
+  let h='';
+  if(now){const p=Math.max(0,Math.min(100,(t-now.a)/(now.b-now.a)*100));
+    h+=`<div class="pn"><b>${hm(now.a)}</b> ${esc(now.t)}</div><div class="pbar"><i style="width:${p.toFixed(1)}%"></i></div>`;}
+  if(nx)h+=`<div class="s">danach ${hm(nx.a)} ${esc(nx.t)}</div>`;
+  if(tvOpen===c.id){
+    const up=e.list.filter(s=>s.b>t).slice(0,14);
+    h+=`<div class="tvday">${up.map(s=>`<div class="ev${s===now?' now':''}"><div class="tm">${hm(s.a)}</div><div class="et"><div class="n">${esc(s.t)}</div>${s.st?`<div class="sub">${esc(s.st)}</div>`:''}${s.d?`<div class="d">${esc(s.d)}</div>`:''}</div></div>`).join('')}
+      ${up.length<3?'<div class="sub" style="padding:6px 0">Der Sender liefert nur die nächsten Sendungen.</div>':''}</div>`;
+  }
+  return h;
+}
+function tvEpgRow(c){const r=document.querySelector(`#tvList .res[data-tv="${CSS.escape(c.id)}"] .tvep`);if(r)r.innerHTML=tvEpgHtml(c);}
+function tvPRow(c,i){
+  return `<div class="res tvc tvp${tvOpen===c.id?' open':''}" data-tv="${esc(c.id)}"><div class="pos">${i+1}</div><div class="th tl" style="background:${tvCol(c.id)}">${esc(tvAbbr(c.name))}</div>
+    <div class="tx"><div class="n">${esc(c.name)}</div><div class="tvep">${tvEpgHtml(c)}</div></div>
+    ${tvHasEpg(c)||TV_ZAPP[c.name]?`<button class="add more" data-tvopen="${esc(c.id)}" aria-label="Ganzes Programm"><svg class="i"><use href="#i-down"/></svg></button>`:''}</div>`;
+}
+let tvLoading=false,tvView=store.get('tvview','list');
 function tvRenderList(){
   const box=$('#tvList');if(!box)return;
   const q=norm($('#tvQ').value.trim());
   document.querySelectorAll('#tvChips button').forEach(b=>b.classList.toggle('on',!q&&b.dataset.c===tvChip));
+  document.querySelectorAll('#tvSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===tvView));
   if(q)tvShown=[...tvAll.values()].filter(c=>norm(c.name).includes(q));
   else tvShown=tvList(tvChip);
   let h='';
   if(!q&&tvChip==='fav'&&!tvShown.length)h='<div class="hint" style="padding:22px 10px">Noch keine Lieblingssender.<br>Tippe bei einem Sender auf ♥, dann landet er hier – in der Reihenfolge, in der du sie markierst.</div>';
   else if(!q&&tvChip==='more'&&!tvShown.length)h=tvLoading?'<div class="spin" style="margin:24px auto"></div>':'<div class="hint">Senderverzeichnis gerade nicht erreichbar.<br><button class="bandbtn" id="tvRetry" style="margin-top:10px">Nochmal versuchen</button></div>';
-  else h=tvShown.length?tvShown.map(tvRow).join(''):'<div class="hint">Keine Sender gefunden.</div>';
+  else if(!tvShown.length)h='<div class="hint">Keine Sender gefunden.</div>';
+  else if(tvView==='epg'){h=tvShown.map(tvPRow).join('');tvEpgFill(tvShown);}
+  else{const sort=!q&&tvChip==='fav';h=tvShown.map((c,i)=>sort?tvRow(c,i).replace(/<button class="add[^"]*" data-tvfav[\s\S]*?<\/button>/,m=>m+`<button class="grip" data-grip="${esc(c.id)}" aria-label="Verschieben"><svg class="i"><use href="#i-grip"/></svg></button>`):tvRow(c,i)).join('');
+    if(sort&&tvShown.length>1)h+='<div class="hint" style="padding:14px 10px;font-size:12.5px">Am Griff ≡ festhalten und ziehen, um die Reihenfolge zu ändern.</div>';}
   if(!q&&tvChip==='more'&&tvShown.length)h+=`<div class="hint" style="padding:16px 10px;font-size:12.5px">Weitere Sender aus dem offenen Verzeichnis iptv-org. Manche senden nicht rund um die Uhr oder fallen mal aus.</div>`;
   box.innerHTML=h;
   const rb=$('#tvRetry');if(rb)rb.onclick=()=>tvMoreLoad(true);
@@ -3985,12 +4117,33 @@ function tvInit(){
     if(tvChip==='more')tvMoreLoad(false);tvRenderList();};
   let t;$('#tvQ').oninput=()=>{clearTimeout(t);t=setTimeout(tvRenderList,250);};
   $('#tvList').onclick=e=>{
+    if(e.target.closest('[data-grip]'))return;
+    const o=e.target.closest('[data-tvopen]');if(o){const id=o.dataset.tvopen;tvOpen=tvOpen===id?null:id;
+      document.querySelectorAll('#tvList .tvp').forEach(r=>r.classList.toggle('open',r.dataset.tv===tvOpen));
+      const c=tvAll.get(id);if(c){tvEpgRow(c);tvEpgGet(c).then(()=>tvEpgRow(c));}return;}
     const f=e.target.closest('[data-tvfav]');if(f){tvToggleFav(f.dataset.tvfav);return;}
     const r=e.target.closest('[data-tv]');if(!r)return;const c=tvAll.get(r.dataset.tv);if(!c)return;
     if(tvCh&&tvCh.id===c.id&&!tvV.paused)return tvOsd();tvPlay(c);
     $('#tv .tvbody').scrollTo({top:0,behavior:'smooth'});
   };
   $('#tvFav').onclick=()=>{if(tvCh)tvToggleFav(tvCh.id);};
+  $('#tvSeg').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;tvView=b.dataset.v;store.set('tvview',tvView);tvOpen=null;tvRenderList();};
+  setInterval(()=>{if(curTab!=='tv'||document.hidden)return;tvRender();
+    if(tvView==='epg')tvShown.forEach(c=>{if(tvEpg.has(c.id))tvEpgRow(c);});
+    if(tvCh)tvEpgGet(tvCh).then(()=>tvRender());},30000);
+  // Lieblingssender verschieben: am Griff ziehen
+  let dg=null;const L=$('#tvList');
+  L.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();
+    const rows=[...L.querySelectorAll('.res')],row=g.closest('.res'),i=rows.indexOf(row);
+    dg={g,row,rows,i,to:i,y:e.clientY,h:row.offsetHeight};try{g.setPointerCapture(e.pointerId);}catch(x){}
+    row.classList.add('drag');rows.forEach(r=>{if(r!==row)r.style.transition='transform .15s';});});
+  L.addEventListener('pointermove',e=>{if(!dg)return;const dy=e.clientY-dg.y;dg.row.style.transform=`translateY(${dy}px)`;
+    const to=Math.max(0,Math.min(dg.rows.length-1,dg.i+Math.round(dy/dg.h)));dg.to=to;
+    dg.rows.forEach((r,k)=>{if(r===dg.row)return;const sh=dg.i<to&&k>dg.i&&k<=to?-dg.h:dg.i>to&&k<dg.i&&k>=to?dg.h:0;r.style.transform=sh?`translateY(${sh}px)`:'';});});
+  const dgEnd=()=>{if(!dg)return;const{i,to}=dg;dg=null;
+    if(to!==i){const id=tvFav.splice(i,1)[0];tvFav.splice(to,0,id);store.set('tvfav',tvFav);if(navigator.vibrate)try{navigator.vibrate(15);}catch(x){}}
+    tvRenderList();};
+  L.addEventListener('pointerup',dgEnd);L.addEventListener('pointercancel',dgEnd);
   $('#tvFavBtn').onclick=()=>{tvChip='fav';store.set('tvchip',tvChip);$('#tvQ').value='';tvRenderList();};
   $('#tvSearchBtn').onclick=()=>$('#tvQ').focus();
   $('#tvUp').onclick=e=>{e.stopPropagation();tvZap(1);tvShowUi(true);};
