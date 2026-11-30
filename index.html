@@ -336,6 +336,15 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .pplayer .ctl{width:100%;justify-content:center;gap:22px}
 .dlb{color:var(--acc);font-weight:700;white-space:nowrap}.dlb.ok{color:#7fdc8f}
 .acts button.on{color:var(--acc)}
+.pch{margin-top:16px}
+.chr{display:flex;gap:12px;width:100%;text-align:left;padding:9px 4px;border-bottom:1px solid #2a241f;align-items:baseline}
+.chr .tm{flex:none;min-width:52px;font:700 13px ui-monospace,monospace;color:var(--mute)}
+.chr .tt{flex:1;min-width:0;line-height:1.35}
+.chr.cur .tm,.chr.cur .tt{color:var(--acc)}
+.chr.cur .tt{font-weight:700}
+.chnow{display:flex;align-items:center;gap:6px;max-width:100%;margin-top:6px;color:var(--acc);font-weight:700;font-size:14px}
+.chnow span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chnow button{flex:none;width:30px;height:30px;border-radius:50%;background:var(--card);color:var(--txt);font-size:18px;line-height:1}
 .pextra{display:flex;gap:10px;justify-content:center;margin-top:14px;flex-wrap:wrap}
 .pextra button{height:38px;padding:0 14px;border-radius:19px;background:var(--card);font-weight:700;font-size:13.5px;display:flex;align-items:center;gap:6px}
 .pextra button.on{color:var(--acc)}
@@ -2179,6 +2188,84 @@ async function fetchText(u){
   if(!r.ok)throw new Error('HTTP '+r.status);
   return r.text();
 }
+/* ===== Kapitel =====
+   Quellen: Podlove-Kapitel im Feed (psc:chapters), Podcasting-2.0-Kapiteldatei (podcast:chapters),
+   Zeitmarken in der Beschreibung ("12:34 Thema") und als Letztes die Kapitel in der MP3-Datei (ID3 CHAP). */
+function tsSec(v){if(v==null)return -1;v=String(v).trim();if(!v)return -1;if(/^\d+(\.\d+)?$/.test(v))return +v;
+  const p=v.split(':');if(p.length>3||p.some(x=>!/^\d+(\.\d+)?$/.test(x)))return -1;return p.reduce((s,x)=>s*60+parseFloat(x),0);}
+function descChapters(t){
+  if(!t)return null;const out=[];
+  for(const l of t.split('\n')){
+    const m=l.match(/^\s*(?:[•\-–*]\s*)?[\[(]?((?:\d{1,2}:)?\d{1,2}:\d{2})[\])]?\s*(?:[-–—:|]\s*)?(\S.{1,140})$/);
+    if(m){const s=tsSec(m[1]);if(s>=0)out.push([s,m[2].trim()]);}
+  }
+  if(out.length<3)return null;
+  for(let i=1;i<out.length;i++)if(out[i][0]<=out[i-1][0])return null;   // keine Kapitelliste, nur verstreute Zeiten
+  return out.slice(0,80);
+}
+function feedChapters(it,kid){
+  const chp=kid(it,'psc:chapters');
+  if(chp){const c=[...chp.children].filter(n=>/chapter$/i.test(n.tagName)).map(n=>[tsSec(n.getAttribute('start')),(n.getAttribute('title')||'').trim()]).filter(x=>x[0]>=0&&x[1]).sort((a,b)=>a[0]-b[0]).slice(0,80);
+    if(c.length>=2)return{c};}
+  const pc=kid(it,'podcast:chapters');const cu=pc&&pc.getAttribute('url');
+  return cu?{cu:cu.replace(/&amp;/g,'&')}:null;
+}
+/* ID3-Kapitel: nur den Kopf der MP3-Datei lesen */
+async function id3Chapters(u){
+  const f=NATIVE?window.CapacitorWebFetch:window.fetch;   // am Handy am Netzwerk-Umweg vorbei, sonst käme die ganze Datei
+  if(!f||!/^(https?|file):/i.test(u))return null;
+  const read=async(n)=>{const r=await f(u,{headers:{Range:'bytes=0-'+(n-1)}});if(!r.ok&&r.status!==206)throw 0;
+    if(!r.body)return new Uint8Array(await r.arrayBuffer()).slice(0,n);
+    const rd=r.body.getReader(),buf=new Uint8Array(n);let o=0;
+    while(o<n){const {done,value}=await rd.read();if(done)break;const k=Math.min(value.length,n-o);buf.set(value.subarray(0,k),o);o+=k;}
+    try{rd.cancel();}catch(e){}return buf.subarray(0,o);};
+  const h=await read(10);
+  if(h.length<10||h[0]!==73||h[1]!==68||h[2]!==51)return null;   // "ID3"
+  const ver=h[3],ss=b=>(b[0]<<21)|(b[1]<<14)|(b[2]<<7)|b[3],size=ss(h.subarray(6,10));
+  if(size>8e6)return null;
+  const b=await read(size+10);
+  const be=(o)=>((b[o]<<24)>>>0)+(b[o+1]<<16)+(b[o+2]<<8)+b[o+3];
+  const fsz=o=>ver>=4?ss(b.subarray(o,o+4)):be(o);
+  const text=(o,e)=>{const enc=b[o],d=b.subarray(o+1,e);
+    try{return(enc===1?new TextDecoder('utf-16'):enc===2?new TextDecoder('utf-16be'):enc===3?new TextDecoder('utf-8'):new TextDecoder('latin1')).decode(d).replace(/\0+$/,'').trim();}catch(x){return '';}};
+  const out=[];
+  const frames=(o,end,cb)=>{while(o+10<=end){const id=String.fromCharCode(b[o],b[o+1],b[o+2],b[o+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
+    const n=fsz(o+4);if(n<=0||o+10+n>end)break;cb(id,o+10,o+10+n);o+=10+n;}};
+  let start=10;if(h[5]&0x40)start+=ver>=4?ss(b.subarray(10,14)):be(10)+4;
+  frames(start,Math.min(b.length,size+10),(id,o,e)=>{
+    if(id!=='CHAP')return;let p=o;while(p<e&&b[p])p++;p++;
+    const ms=be(p);let title='';
+    frames(p+16,e,(sid,so,se)=>{if(sid==='TIT2'&&!title)title=text(so,se);});
+    if(title)out.push([ms/1000,title]);});
+  out.sort((a,b)=>a[0]-b[0]);
+  return out.length>=2?out.slice(0,80):null;
+}
+const chMem=new Map(),chLoad=new Map();
+function epChaptersNow(e){return e?(e.c||chMem.get(e.k)||null):null;}
+function epChapters(e){
+  if(!e)return Promise.resolve(null);
+  if(e.c)return Promise.resolve(e.c);
+  if(chMem.has(e.k))return Promise.resolve(chMem.get(e.k));
+  if(chLoad.has(e.k))return chLoad.get(e.k);
+  const p=(async()=>{let c=null;
+    if(e.cu&&NET){try{const j=await(await fetch(e.cu,{headers:{Accept:'application/json'}})).json();
+      c=(j.chapters||[]).filter(x=>x&&x.toc!==false&&x.title).map(x=>[+x.startTime||0,String(x.title).trim()]).sort((a,b)=>a[0]-b[0]);}catch(x){}}
+    if((!c||c.length<2)&&NET){try{c=await id3Chapters(epTrack(e).uri);}catch(x){c=null;}}
+    if(c&&c.length<2)c=null;
+    chMem.set(e.k,c);chLoad.delete(e.k);return c;})();
+  chLoad.set(e.k,p);return p;
+}
+const chIdx=(c,sec)=>{let i=-1;for(let j=0;j<c.length;j++){if(c[j][0]<=sec+0.5)i=j;else break;}return i;};
+const fmtCh=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return(h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0');};
+function chListHtml(c,cur){
+  return `<div class="pch"><div class="sec" style="margin-top:4px">Kapitel</div>${c.map((x,i)=>`<button class="chr${i===cur?' cur':''}" data-ch="${i}"><span class="tm">${fmtCh(x[0])}</span><span class="tt">${esc(x[1])}</span></button>`).join('')}</div>`;
+}
+/* Zu einem Kapitel springen (läuft die Folge nicht, startet sie dort) */
+function chGo(e,sec){
+  if(String(S.id)==='p:'+e.k)ctl('seek',{ms:Math.round(sec*1000)+1});
+  else playEp(e.k,null,Math.round(sec*1000)+1);
+}
+
 /* RSS-Feed lesen */
 function parseFeed(xml,url){
   const x=new DOMParser().parseFromString(xml,'text/xml');
@@ -2194,8 +2281,10 @@ function parseFeed(xml,url){
   for(const it of ch.getElementsByTagName('item')){
     const enc=kid(it,'enclosure');const u=enc&&enc.getAttribute('url');if(!u)continue;
     const g=txt(it,'guid')||u;
+    const full=htmlText(txt(it,'content:encoded','description','itunes:summary'));
+    const fc=feedChapters(it,kid),dc=fc&&fc.c?null:descChapters(full);
     list.push({k:id+'.'+hash(g),t:txt(it,'title')||'Ohne Titel',d:Date.parse(txt(it,'pubDate'))||0,s:durSec(txt(it,'itunes:duration')),u:u.replace(/&amp;/g,'&'),
-      i:img(it),x:htmlText(txt(it,'content:encoded','description','itunes:summary')).slice(0,2500)});
+      i:img(it),x:full.slice(0,2500),...(fc||{}),...(dc?{c:dc}:{})});
   }
   list.sort((a,b)=>b.d-a.d);
   return {p,list:list.slice(0,300)};
@@ -2271,7 +2360,7 @@ function epClick(e,ctx){
 
 /* Abspielen: gewählte Folge, danach "Meine Liste" */
 function epTrack(e){const p=podById.get(e.pid)||{};return{key:'p:'+e.k,uri:pdl[e.k]?(DESKTOP?'file://'+pdl[e.k].p.split('/').map(encodeURIComponent).join('/'):'file://'+pdl[e.k].p):e.u,title:e.t,artist:p.title||'',album:p.title||'',art:e.i||p.art||''};}
-async function playEp(k,ctx){
+async function playEp(k,ctx,at){
   const e=eps.get(k);if(!e)return;
   let keys;
   if(ctx==='list'){const i=plist.indexOf(k);keys=plist.slice(i);}
@@ -2280,7 +2369,7 @@ async function playEp(k,ctx){
   const s=stOf(k);
   if(s.x){s.x=false;s.p=0;savePst();}
   store.set('lastMode','pod');
-  try{onState(await Music.play({tracks:list.map(epTrack),index:0,shuffle:false,start:s.p>5000?s.p-3000:0,speed:pcSpeed}));}
+  try{onState(await Music.play({tracks:list.map(epTrack),index:0,shuffle:false,start:at!=null?at:s.p>5000?s.p-3000:0,speed:pcSpeed}));}
   catch(err){toast('Abspielen fehlgeschlagen');}
 }
 function curEp(){const id=String(S.id||'');return id.startsWith('p:')?eps.get(id.slice(2)):null;}
@@ -2336,9 +2425,12 @@ function openEpisode(k){
     const draw=()=>{const cur=String(S.id)==='p:'+k;
       b.innerHTML=`<div class="phero"><div class="big" style="background-image:url('${esc(e.i||p.art||'')}')"></div><div><h2>${esc(e.t)}</h2><div class="s">${esc(epMeta(e))}</div></div></div>
       <div class="acts"><button class="pri" data-go="play"><svg class="i" style="fill:currentColor;stroke:none"><use href="#${cur&&S.playing?'i-pause':'i-play'}"/></svg>${cur&&S.playing?'Pause':stOf(k).p>15000&&!isDone(k)?'Weiterhören':'Abspielen'}</button><button data-go="list"><svg class="i"><use href="#${plist.includes(k)?'i-check':'i-plus'}"/></svg>Liste</button><button data-go="dl"><svg class="i"><use href="#${isDl(k)?'i-check':'i-dl'}"/></svg>${dlProg.has(k)?'<span data-dlk="'+k+'">…</span>':isDl(k)?'Offline':'Laden'}</button></div>
+      ${(()=>{const c=epChaptersNow(e);if(!c)return '';let i=-1;if(cur){let pos=S.pos||0;if(S.playing)pos+=Date.now()-lastPosAt;i=chIdx(c,pos/1000);}return chListHtml(c,i);})()}
       <div class="pdesc" style="margin-top:10px">${esc(e.x||'Keine Beschreibung.')}</div>`;};
     v._draw=draw;draw();
-    b.onclick=ev=>{const g=ev.target.closest('[data-go]');if(!g)return;
+    if(!epChaptersNow(e))epChapters(e).then(c=>{if(c&&document.body.contains(v))draw();});
+    b.onclick=ev=>{const cb=ev.target.closest('[data-ch]');if(cb){const c=epChaptersNow(e);if(c&&c[+cb.dataset.ch])chGo(e,c[+cb.dataset.ch][0]);return;}
+      const g=ev.target.closest('[data-go]');if(!g)return;
       if(g.dataset.go==='play'){if(String(S.id)==='p:'+k)ctl('toggle');else playEp(k);}
       else if(g.dataset.go==='dl'){if(dlProg.has(k))dlCancel(k);else if(isDl(k)){if(confirm('Download löschen?')){dlDelete(k);pcRefreshViews();}}else{dlStart(k);draw();}}
       else{if(plist.includes(k)){plist=plist.filter(x=>x!==k);store.set('plist',plist);pcRefreshViews();}else addToList(k,false);}};
@@ -2595,13 +2687,13 @@ function setSleep(min){clearTimeout(sleepT);sleepT=null;sleepEnd=0;sleepEp=false
 function openPlayer(){
   const e0=curEp();if(!e0)return;
   openView('Läuft gerade',(b,v)=>{
-    b.innerHTML=`<div class="pplayer"><div class="big" id="ppArt"></div><h2 id="ppT"></h2><div class="s" id="ppA"></div>
+    b.innerHTML=`<div class="pplayer"><div class="big" id="ppArt"></div><h2 id="ppT"></h2><div class="s" id="ppA"></div><div class="chnow hidden" id="ppChNow"></div>
       <div class="prog"><span id="ppPos">0:00</span><input type="range" id="ppSeek" min="0" max="1000" value="0"><span id="ppDur">0:00</span></div>
       <div class="ctl"><button class="ibtn skip" data-go="b15"><svg class="i" style="width:34px;height:34px"><use href="#i-rew"/></svg><b>15</b></button>
         <button class="play" data-go="tog"><svg class="i"><use href="#i-play" id="ppIco"/></svg></button>
         <button class="ibtn skip" data-go="f30"><svg class="i" style="width:34px;height:34px"><use href="#i-fwd"/></svg><b>30</b></button></div>
       <div class="pextra"><button data-go="speed" id="ppSpeed"></button><button data-go="sleep" id="ppSleep"><svg class="i" style="width:18px"><use href="#i-moon"/></svg><span></span></button>
-        <button data-go="next"><svg class="i" style="width:18px"><use href="#i-next"/></svg>Nächste</button><button data-go="info"><svg class="i" style="width:18px"><use href="#i-news"/></svg>Infos</button></div></div>`;
+        <button data-go="next"><svg class="i" style="width:18px"><use href="#i-next"/></svg>Nächste</button><button data-go="info"><svg class="i" style="width:18px"><use href="#i-news"/></svg>Infos</button></div><div id="ppCh" style="width:100%;text-align:left"></div></div>`;
     const sk=b.querySelector('#ppSeek');let drag=false;
     const draw=()=>{const e=curEp();if(!e){return;}const p=podById.get(e.pid)||{};
       b.querySelector('#ppArt').style.backgroundImage=`url("${e.i||p.art||''}")`;
@@ -2612,11 +2704,24 @@ function openPlayer(){
       b.querySelector('#ppPos').textContent=fmt(drag?sk.value/1000*d:pos);b.querySelector('#ppDur').textContent='-'+fmt(Math.max(0,d-pos)/pcSpeed);
       b.querySelector('#ppSpeed').textContent=String(pcSpeed).replace('.',',')+'×';
       const sl=b.querySelector('#ppSleep');sl.classList.toggle('on',!!(sleepEnd||sleepEp));
-      sl.querySelector('span').textContent=sleepEp?'Folgenende':sleepEnd?Math.ceil((sleepEnd-Date.now())/6e4)+' Min.':'Schlaf-Timer';};
+      sl.querySelector('span').textContent=sleepEp?'Folgenende':sleepEnd?Math.ceil((sleepEnd-Date.now())/6e4)+' Min.':'Schlaf-Timer';
+      // Kapitel: Liste einmal je Folge aufbauen, laufendes Kapitel markieren
+      const box=b.querySelector('#ppCh'),cn=b.querySelector('#ppChNow'),c=epChaptersNow(e);
+      if(box.dataset.k!==e.k||box.dataset.n!==String(c?c.length:0)){box.dataset.k=e.k;box.dataset.n=String(c?c.length:0);box.innerHTML=c?chListHtml(c,-1):'';box.dataset.cur='';
+        if(!c)epChapters(e).then(x=>{if(x&&document.body.contains(v))draw();});}
+      if(c){const i=chIdx(c,(drag?sk.value/1000*d:pos)/1000);
+        if(box.dataset.cur!==String(i)){box.dataset.cur=String(i);box.querySelectorAll('.chr').forEach((r,j)=>r.classList.toggle('cur',j===i));}
+        cn.classList.toggle('hidden',i<0);cn.innerHTML=i<0?'':`<button data-go="chp" aria-label="Kapitel zurück">‹</button><span>${esc(c[i][1])}</span><button data-go="chn" aria-label="Nächstes Kapitel">›</button>`;}
+      else cn.classList.add('hidden');};
     v._draw=draw;draw();const iv=setInterval(()=>{if(!document.body.contains(v)){clearInterval(iv);return;}draw();},1000);
     sk.oninput=()=>{drag=true;sk.style.setProperty('--p',sk.value/10+'%');draw();};
     sk.onchange=()=>{const e=curEp();const d=S.dur||(e?e.s*1000:0);ctl('seek',{ms:Math.round(sk.value/1000*d)});drag=false;};
-    b.onclick=ev=>{const g=ev.target.closest('[data-go]');if(!g)return;const a=g.dataset.go;
+    b.onclick=ev=>{const cb=ev.target.closest('[data-ch]');
+      if(cb){const e=curEp(),c=epChaptersNow(e);if(e&&c&&c[+cb.dataset.ch])chGo(e,c[+cb.dataset.ch][0]);return;}
+      const g=ev.target.closest('[data-go]');if(!g)return;const a=g.dataset.go;
+      if(a==='chp'||a==='chn'){const e=curEp(),c=epChaptersNow(e);if(!e||!c)return;let pos=S.pos||0;if(S.playing)pos+=Date.now()-lastPosAt;
+        let i=chIdx(c,pos/1000);if(a==='chn')i++;else if(i>0&&pos/1000-c[i][0]<4)i--;   // zurück: an den Kapitelanfang, kurz danach ins vorige
+        if(c[Math.max(0,i)])chGo(e,c[Math.max(0,i)][0]);return;}
       if(a==='tog')ctl('toggle');else if(a==='b15')skip(-15000);else if(a==='f30')skip(30000);
       else if(a==='next'){const e=curEp();if(e){pst[e.k]={x:true,t:Date.now()};savePst();plist=plist.filter(x=>x!==e.k);store.set('plist',plist);}ctl('next');}
       else if(a==='info'){const e=curEp();if(e)openEpisode(e.k);}
@@ -4830,8 +4935,8 @@ function demoFeed(u){
   const col={a:'#3a6ea5',b:'#a5553a',c:'#5a3aa5'}[k]||'#555';
   const art='data:image/svg+xml;utf8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><rect width="300" height="300" fill="${col}"/><circle cx="220" cy="80" r="50" fill="#fff3"/><text x="20" y="250" font-family="sans-serif" font-size="38" font-weight="800" fill="#fff">${n[0]}</text></svg>`);
   let items='';const now=Date.now();
-  for(let i=0;i<14;i++)items+=`<item><title>${n[0]} #${60-i}: ${['Der lange Weg','Hüttenzauber','Gewitter am Grat','Was wir lernten','Die große Frage','Unterwegs'][i%6]}</title><guid>${k}${i}</guid><pubDate>${new Date(now-i*4*864e5-36e5).toUTCString()}</pubDate><itunes:duration>${1800+i*137}</itunes:duration><enclosure url="https://example.org/${k}${i}.mp3" type="audio/mpeg"/><description>&lt;p&gt;In dieser Folge sprechen wir über ${n[1].toLowerCase()}.&lt;/p&gt;&lt;p&gt;Viel Spaß beim Hören!&lt;/p&gt;</description></item>`;
-  return `<?xml version="1.0"?><rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>${n[0]}</title><itunes:author>${n[2]}</itunes:author><itunes:image href="${art.replace(/"/g,'&quot;')}"/><description>${n[1]}</description>${items}</channel></rss>`;
+  for(let i=0;i<14;i++)items+=`<item><title>${n[0]} #${60-i}: ${['Der lange Weg','Hüttenzauber','Gewitter am Grat','Was wir lernten','Die große Frage','Unterwegs'][i%6]}</title><guid>${k}${i}</guid><pubDate>${new Date(now-i*4*864e5-36e5).toUTCString()}</pubDate><itunes:duration>${1800+i*137}</itunes:duration><enclosure url="https://example.org/${k}${i}.mp3" type="audio/mpeg"/>${i%2?'':`<psc:chapters version="1.2"><psc:chapter start="00:00:00" title="Begrüßung"/><psc:chapter start="00:02:30" title="Was gibt es Neues?"/><psc:chapter start="00:09:10" title="Das große Thema"/><psc:chapter start="00:21:45" title="Hörerfragen"/><psc:chapter start="00:27:00" title="Verabschiedung"/></psc:chapters>`}<description>&lt;p&gt;In dieser Folge sprechen wir über ${n[1].toLowerCase()}.&lt;/p&gt;&lt;p&gt;Viel Spaß beim Hören!&lt;/p&gt;</description></item>`;
+  return `<?xml version="1.0"?><rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:psc="http://podlove.org/simple-chapters"><channel><title>${n[0]}</title><itunes:author>${n[2]}</itunes:author><itunes:image href="${art.replace(/"/g,'&quot;')}"/><description>${n[1]}</description>${items}</channel></rss>`;
 }
 function demoItunes(){return Promise.resolve({results:[['Bergfunk','Radio Werdenfels Demo','a','Freizeit'],['Zeitreise','Demo-Verlag','b','Geschichte'],['Technik am Abend','Studio Demo','c','Technologie']].map(x=>({collectionName:x[0],artistName:x[1],feedUrl:'https://demo-'+x[2]+'.example/feed',artworkUrl600:'',primaryGenreName:x[3]}))});}
 
