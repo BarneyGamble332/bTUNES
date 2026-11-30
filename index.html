@@ -493,6 +493,11 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #tv.full .tvbody{padding:0;overflow:hidden}
 #tv.full .tvset{height:100%;border-radius:0;padding:0;background:#000;box-shadow:none}
 #tv.full .tvscr{aspect-ratio:auto;height:100%;border-radius:0;box-shadow:none}
+#tv.full{position:fixed;width:100vw;height:100vh;height:100dvh}
+#tv.full .tvbody{display:flex;flex-direction:column;height:100%}
+#tv.full .tvset{flex:1}
+#tv.full .tvctl{padding-bottom:calc(var(--safe-b) + 14px)}
+#tv.full .tvosd{left:calc(env(safe-area-inset-left) + 16px);top:calc(env(safe-area-inset-top) + 12px)}
 #tv.full .tvscr::after{display:none}
 @media (min-width:900px){.tvbody{max-width:980px;margin:0 auto;width:100%}}
 /* ---------- Plattenkiste ---------- */
@@ -3948,9 +3953,12 @@ function tvToggleFav(id){tvFav=tvIsFav(id)?tvFav.filter(x=>x!==id):[...tvFav,id]
   toast(tvIsFav(id)?'Zu „Meine Sender“ hinzugefügt':'Aus „Meine Sender“ entfernt');tvRenderList();}
 
 /* Vollbild: am PC echtes Vollbild, am Handy füllt das Bild den Schirm (Handy quer halten) */
-function tvFull(on){
+let tvFullRot=false;   // durch Drehen ins Vollbild gekommen -> zurückdrehen beendet es
+function tvFull(on,rot){
   const t=$('#tv');if(on===t.classList.contains('full'))return;
-  t.classList.toggle('full',on);
+  t.classList.toggle('full',on);tvFullRot=on&&!!rot;
+  if(NATIVE&&Music&&Music.tvFull)Music.tvFull({on}).catch(()=>{});
+  setTimeout(()=>window.dispatchEvent(new Event('resize')),350);
   if(on){pushNav('tvfull');if(!NATIVE&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>{});}
   else{nav=nav.filter(x=>x!=='tvfull');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}
   tvShowUi(false);
@@ -3958,7 +3966,10 @@ function tvFull(on){
 window.tvFullOff=()=>tvFull(false);
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&!NATIVE)tvFull(false);});
 if(NATIVE&&window.matchMedia){const mq=matchMedia('(orientation: landscape)');
-  const f=()=>{if(curTab==='tv'&&tvCh)tvFull(mq.matches);};mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f);}
+  const f=()=>{if(curTab!=='tv'||!tvCh)return;
+    if(mq.matches)tvFull(true,true);
+    else if(tvFullRot)tvFull(false);};   /* hochkant gedreht: per Drehen geöffnetes Vollbild endet, sonst passt sich das Bild an */
+ mq.addEventListener?mq.addEventListener('change',f):mq.addListener(f);}
 
 function tvShow(){
   tvRenderList();

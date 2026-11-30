@@ -62,6 +62,32 @@ public class MusicPlugin extends Plugin {
         return Build.VERSION.SDK_INT >= 33 ? has(Manifest.permission.READ_MEDIA_AUDIO) : has(Manifest.permission.READ_EXTERNAL_STORAGE);
     }
 
+    /* TV-Vollbild: Bild dreht mit dem Handy (auch bei gesperrter Drehung), Systemleisten weg */
+    @PluginMethod
+    public void tvFull(PluginCall call) {
+        final boolean on = call.getBoolean("on", false);
+        final android.app.Activity a = getActivity();
+        if (a == null) { call.resolve(); return; }
+        a.runOnUiThread(() -> {
+            try {
+                a.setRequestedOrientation(on ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR
+                                             : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+                android.view.Window w = a.getWindow();
+                androidx.core.view.WindowInsetsControllerCompat c =
+                    androidx.core.view.WindowCompat.getInsetsController(w, w.getDecorView());
+                if (on) {
+                    c.setSystemBarsBehavior(androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    c.hide(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                    w.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                } else {
+                    c.show(androidx.core.view.WindowInsetsCompat.Type.systemBars());
+                    w.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                }
+            } catch (Exception e) { }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void status(PluginCall call) {
         JSObject r = new JSObject();
