@@ -61,6 +61,21 @@ public final class Images {
         });
     }
 
+    /** Wie load, aber im aufrufenden (Hintergrund-)Thread. */
+    public static Bitmap loadSync(String src, int px) {
+        if (src == null) return null;
+        String key = src + "@" + px;
+        Bitmap c = mem.get(key);
+        if (c != null) return c == NONE ? null : c;
+        Bitmap b = null;
+        try {
+            b = decode(fetch(src), px);
+        } catch (Throwable ignored) {
+        }
+        mem.put(key, b == null ? NONE : b);
+        return b;
+    }
+
     /** Setzt ein Bild in eine Liste; prüft, dass die Zeile inzwischen nicht neu belegt wurde. */
     public static void into(final ImageView v, final String src, int px, final int placeholder) {
         v.setTag(src);

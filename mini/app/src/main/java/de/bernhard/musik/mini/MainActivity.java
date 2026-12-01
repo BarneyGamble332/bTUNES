@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     private PlatteTab platte;
     private MusikTab musik;
     private PlayerService svc;
+    private CrateOverlay crate;
     private boolean bootStart;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean dimmed, swallow;
@@ -98,7 +99,11 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             bar.addView(b, lpm(0, dp(this, 46), 1, dp(this, 3), 0, dp(this, 3), 0));
         }
         root.addView(bar, lp(MATCH, WRAP, 0));
-        setContentView(root);
+        FrameLayout top = new FrameLayout(this);
+        top.addView(root, new FrameLayout.LayoutParams(MATCH, MATCH));
+        crate = new CrateOverlay(this);
+        top.addView(crate, new FrameLayout.LayoutParams(MATCH, MATCH));
+        setContentView(top);
 
         Intent si = new Intent(this, PlayerService.class);
         try {
@@ -161,8 +166,16 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         show(0);
     }
 
+    public void openCrate() {
+        crate.open();
+    }
+
     @Override
     public void onBackPressed() {
+        if (crate.isOpen()) {
+            crate.close();
+            return;
+        }
         if (current >= 0 && tabs.get(current).back()) return;
         if (current != 0) {
             show(0);
@@ -207,8 +220,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     public void radioModeDialog() {
         final String[] items = {"Bildschirm anlassen", "Nach 1 Minute ohne Berührung abdunkeln",
-                "Nach dem Einschalten des Handys automatisch weiterspielen"};
-        final String[] keys = {"keepOn", "dim", "autostart"};
+                "Nach dem Einschalten des Handys automatisch weiterspielen",
+                "Fernsteuerung im WLAN erlauben (Browser oder bTUNES)"};
+        final String[] keys = {"keepOn", "dim", "autostart", "remote"};
         final boolean[] on = new boolean[keys.length];
         for (int i = 0; i < keys.length; i++) on[i] = Store.flag(keys[i], true);
         new AlertDialog.Builder(this)
@@ -216,6 +230,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
                 .setMultiChoiceItems(items, on, (d, i, v) -> on[i] = v)
                 .setPositiveButton("OK", (d, w) -> {
                     for (int i = 0; i < keys.length; i++) Store.setFlag(keys[i], on[i]);
+                    if (svc != null) svc.setRemote(on[3]);
                     applyScreenMode();
                     wake();
                 })

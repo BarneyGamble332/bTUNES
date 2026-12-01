@@ -7,6 +7,8 @@ Kleiner Bruder von bTUNES für alte Handys ab **Android 4.4** (gebaut für ein G
 - **Radio:** voreingestellte Sender (Bayern 1/2/3, BR24, BR-Klassik, Antenne Bayern, Deutschlandfunk, Ö3, FM4) aus dem freien Verzeichnis radio-browser.info, Suche, eigene Liste (lange drücken = sortieren/entfernen); bei Verbindungsabbruch wird automatisch neu verbunden
 - **Podcasts:** Suche, Abos, Folgen streamen oder herunterladen, Position wird gemerkt, Kapitel (aus dem Feed oder aus Zeitmarken in der Beschreibung)
 - **Radio-Modus:** Bildschirm bleibt an und dunkelt nach 1 Minute ab, nach dem Einschalten des Handys geht's automatisch weiter
+- **Plattenkiste:** unter „Platte“ – zufällig gemischte, vollständige Alben mit Cover (mind. 4 Titel, lückenlose Titelnummern) zum Durchblättern; Antippen legt auf
+- **Fernbedienung im WLAN:** im Browser `http://<Adresse>:8686` öffnen (Adresse steht unter der Platte). Schnittstelle `/api/state`, `/api/cmd`, `/api/play`, `/api/radio`, `/api/albums`, `/api/podcasts` – auch für bTUNES gedacht
 
 Technik: natives Java ohne Web-Oberfläche, ExoPlayer 2.19 (letzte Reihe für Android 4.4), Conscrypt + mitgelieferte Stammzertifikate, damit heutige HTTPS-Seiten auf KitKat funktionieren.
 

@@ -139,6 +139,17 @@ public class PlayerService extends Service {
             }
         });
         h.postDelayed(ticker, 15000);
+        remote = new RemoteServer(this);
+        if (Store.flag("remote", true)) remote.start();
+    }
+
+    private RemoteServer remote;
+
+    /** Fernsteuerung übers WLAN ein-/ausschalten. */
+    public void setRemote(boolean on) {
+        Store.setFlag("remote", on);
+        if (on) remote.start();
+        else remote.stop();
     }
 
     @Override
@@ -158,6 +169,7 @@ public class PlayerService extends Service {
     @Override
     public void onDestroy() {
         save();
+        remote.stop();
         h.removeCallbacksAndMessages(null);
         player.release();
         inst = null;

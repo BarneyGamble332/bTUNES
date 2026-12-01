@@ -48,6 +48,55 @@ public final class MusicLib {
         return l;
     }
 
+    /**
+     * Nur vollständige Alben: mindestens 4 Titel, und wenn Titelnummern da sind,
+     * lückenlos ab 1 (je CD). So fallen einzelne Lieder und halbe Alben heraus.
+     */
+    public static List<Album> completeAlbums(Context c) {
+        java.util.Map<Long, java.util.Set<Integer>> nums = new java.util.HashMap<>();
+        java.util.Map<Long, int[]> count = new java.util.HashMap<>();
+        String[] cols = {MediaStore.Audio.Media.ALBUM_ID, MediaStore.Audio.Media.TRACK};
+        try (Cursor cu = c.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, cols,
+                MediaStore.Audio.Media.IS_MUSIC + "!=0", null, null)) {
+            if (cu != null) while (cu.moveToNext()) {
+                long a = cu.getLong(0);
+                int t = cu.getInt(1); // 2003 = CD 2, Titel 3
+                java.util.Set<Integer> s = nums.get(a);
+                if (s == null) {
+                    s = new java.util.HashSet<>();
+                    nums.put(a, s);
+                    count.put(a, new int[1]);
+                }
+                count.get(a)[0]++;
+                if (t > 0) s.add(t);
+            }
+        } catch (Exception ignored) {
+        }
+        List<Album> out = new ArrayList<>();
+        for (Album al : albums(c)) {
+            java.util.Set<Integer> s = nums.get(al.id);
+            int n = count.containsKey(al.id) ? count.get(al.id)[0] : 0;
+            if (s == null || n < 4) continue;
+            if (al.name.equals("Unbekanntes Album") || al.name.equalsIgnoreCase("<unknown>")) continue;
+            if (!s.isEmpty()) {
+                // je CD lückenlos 1..max
+                java.util.Map<Integer, Integer> maxPerDisc = new java.util.HashMap<>();
+                for (int t : s) {
+                    int disc = t / 1000, tr = t % 1000;
+                    Integer m = maxPerDisc.get(disc);
+                    if (m == null || tr > m) maxPerDisc.put(disc, tr);
+                }
+                boolean ok = true;
+                for (java.util.Map.Entry<Integer, Integer> e : maxPerDisc.entrySet())
+                    for (int tr = 1; tr <= e.getValue() && ok; tr++)
+                        if (!s.contains(e.getKey() * 1000 + tr)) ok = false;
+                if (!ok) continue;
+            } else if (n < 6) continue; // ohne Titelnummern nur größere Alben
+            out.add(al);
+        }
+        return out;
+    }
+
     public static List<Item> tracks(Context c, Album album) {
         return query(c, MediaStore.Audio.Media.ALBUM_ID + "=? AND " + MediaStore.Audio.Media.IS_MUSIC + "!=0",
                 new String[]{String.valueOf(album.id)}, MediaStore.Audio.Media.TRACK + ", " + MediaStore.Audio.Media.TITLE + " COLLATE NOCASE");

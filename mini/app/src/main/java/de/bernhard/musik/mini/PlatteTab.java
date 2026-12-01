@@ -15,7 +15,8 @@ import static de.bernhard.musik.mini.Ui.*;
 /** Startansicht: der Plattenspieler mit Tasten. */
 public class PlatteTab extends Tab {
     private TurntableView tt;
-    private TextView title, sub, info, tPos, tDur;
+    private TextView title, sub, info, tPos, tDur, remoteLine;
+    private long lastAddr;
     private SeekBar seek;
     private IconKey bPlay, bPrev, bNext;
     private Button bShuffle, bRepeat, bBack15, bFwd30, bChapPrev, bChapNext;
@@ -122,11 +123,19 @@ public class PlatteTab extends Tab {
 
         modeRow = row(c);
         modeRow.setGravity(Gravity.CENTER);
+        Button bCrate = key(c, "Plattenkiste", 15);
+        bCrate.setTextColor(ACCENT);
+        bCrate.setOnClickListener(v -> act.openCrate());
+        modeRow.addView(bCrate, lpm(0, dp(c, 40), 1, 0, 0, m, 0));
         Button bMode = key(c, "Radio-Modus …", 14);
         bMode.setTextColor(DIM);
         bMode.setOnClickListener(v -> act.radioModeDialog());
-        modeRow.addView(bMode, lpm(WRAP, dp(c, 36), 0, 0, 0, 0, 0));
+        modeRow.addView(bMode, lpm(0, dp(c, 40), 1, m, 0, 0, 0));
         panel.addView(modeRow, lpm(MATCH, WRAP, 0, 0, dp(c, 10), 0, 0));
+        remoteLine = line(c, "", 13, DIM, false);
+        remoteLine.setGravity(Gravity.CENTER_HORIZONTAL);
+        panel.addView(remoteLine, lpm(MATCH, WRAP, 0, 0, dp(c, 6), 0, 0));
+        lastAddr = 0;
 
         bPlay.setOnClickListener(v -> {
             PlayerService s = svc();
@@ -278,6 +287,12 @@ public class PlatteTab extends Tab {
 
     /** Position und Kapitel aktualisieren (läuft alle halbe Sekunde). */
     private void tick() {
+        long now = System.currentTimeMillis();
+        if (now - lastAddr > 10000) { // Adresse für die Fernbedienung anzeigen
+            lastAddr = now;
+            String a = Store.flag("remote", true) ? RemoteServer.address() : null;
+            remoteLine.setText(a == null ? "" : "Fernbedienung im Browser: http://" + a + ":" + RemoteServer.PORT);
+        }
         PlayerService s = svc();
         if (s == null) return;
         Item it = s.current();
