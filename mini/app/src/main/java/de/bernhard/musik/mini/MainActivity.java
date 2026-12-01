@@ -28,6 +28,16 @@ import static de.bernhard.musik.mini.Ui.*;
 
 public class MainActivity extends Activity implements PlayerService.Listener {
     public static final String EXTRA_BOOT = "boot";
+    public static final String EXTRA_CONFIRM = "confirm";
+    private static java.lang.ref.WeakReference<MainActivity> shown = new java.lang.ref.WeakReference<>(null);
+    private boolean resumed;
+    private AlertDialog confirmDlg;
+
+    /** Die App, wenn sie gerade im Vordergrund ist. */
+    public static MainActivity visible() {
+        MainActivity a = shown.get();
+        return a != null && a.resumed ? a : null;
+    }
     private static final long DIM_AFTER = 60000;
 
     private final List<Tab> tabs = new ArrayList<>();
@@ -46,7 +56,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         public void onServiceConnected(ComponentName n, IBinder b) {
             svc = ((PlayerService.Local) b).svc();
             svc.addListener(MainActivity.this);
-            if (bootStart) {
+            if (bootStart || (getIntent() != null && getIntent().getBooleanExtra(EXTRA_CONFIRM, false))) {
                 bootStart = false;
                 if (!svc.active()) svc.resumeLast();
             }
@@ -63,7 +73,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         bootStart = getIntent() != null && getIntent().getBooleanExtra(EXTRA_BOOT, false);
-        if (bootStart) {
+        if (bootStart || (getIntent() != null && getIntent().getBooleanExtra(EXTRA_CONFIRM, false))) {
             // nach dem Einschalten auch über der Sperre anzeigen
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                     | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
@@ -119,6 +129,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (i != null && i.getBooleanExtra(EXTRA_CONFIRM, false))
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
         if (i != null && i.getBooleanExtra(EXTRA_BOOT, false)) {
             if (svc != null && !svc.active()) svc.resumeLast();
             else bootStart = true;
@@ -128,6 +141,9 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        resumed = true;
+        shown = new java.lang.ref.WeakReference<>(this);
+        h.post(this::confirmPending);
         applyScreenMode();
         wake();
         if (current >= 0) tabs.get(current).shown();
@@ -135,6 +151,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     @Override
     protected void onPause() {
+        resumed = false;
         h.removeCallbacks(dimR);
         super.onPause();
     }
@@ -187,6 +204,52 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     @Override
     public void changed() {
         for (Tab t : tabs) t.playerChanged();
+    }
+
+    // ---------- Löschen bestätigen (angefordert über die Fernbedienung) ----------
+
+    public void confirmPending() {
+        if (confirmDlg != null && confirmDlg.isShowing()) return;
+        final Transfer.DeleteReq r = Transfer.nextPending();
+        if (r == null) return;
+        wake();
+        String who = r.artist == null || r.artist.isEmpty() ? "" : " von " + r.artist;
+        confirmDlg = new AlertDialog.Builder(this)
+                .setTitle("Album löschen?")
+                .setMessage("„" + r.name + "“" + who + "\n" + r.count + " Titel · " + Transfer.size(r.bytes)
+                        + "\n\nDas Löschen wurde über die Fernbedienung angefordert. Die Dateien werden vom Handy entfernt.")
+                .setCancelable(false)
+                .setPositiveButton("Löschen", (d, w) -> {
+                    if (!"waiting".equals(r.state)) {
+                        Ui.toast(this, "Anfrage ist abgelaufen – nichts gelöscht");
+                        h.post(this::confirmPending);
+                        return;
+                    }
+                    // läuft gerade etwas aus diesem Album? Dann anhalten
+                    if (svc != null && svc.current() != null && ("a" + r.albumId).equals(svc.current().group)) svc.pause();
+                    Transfer.delete(this, r, () -> {
+                        Ui.toast(this, "deleted".equals(r.state) ? "Gelöscht: " + r.name : "Nicht alles ließ sich löschen");
+                        musik.reload();
+                        confirmPending();
+                    });
+                })
+                .setNegativeButton("Behalten", (d, w) -> {
+                    Transfer.keep(r);
+                    h.post(this::confirmPending);
+                })
+                .create();
+        confirmDlg.show();
+        // abgelaufene Anfrage: Frage wieder schließen
+        h.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                if (confirmDlg == null || !confirmDlg.isShowing()) return;
+                if (!"waiting".equals(r.state)) {
+                    confirmDlg.dismiss();
+                    confirmPending();
+                } else h.postDelayed(this, 3000);
+            }
+        }, 3000);
     }
 
     // ---------- Berechtigungen ----------

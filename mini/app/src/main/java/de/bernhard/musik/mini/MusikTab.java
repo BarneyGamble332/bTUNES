@@ -186,8 +186,13 @@ public class MusikTab extends Tab {
 
     @Override
     public void shown() {
-        if (!loaded) load();
+        if (!loaded || loadedVersion != Transfer.libVersion) {
+            loaded = false;
+            load();
+        }
     }
+
+    private int loadedVersion = -1;
 
     public void reload() {
         loaded = false;
@@ -203,6 +208,7 @@ public class MusikTab extends Tab {
             return;
         }
         loading = true;
+        loadedVersion = Transfer.libVersion;
         empty.setText("Lade Musik …");
         empty.setVisibility(VISIBLE);
         new Thread(() -> {

@@ -121,19 +121,33 @@ public class RemoteServer {
             String[] parts = reqLine.split(" ");
             if (parts.length < 2) return;
             String method = parts[0], target = parts[1];
-            int len = 0;
+            long len = 0;
             String h;
             while ((h = readLine(in)) != null && !h.isEmpty()) {
                 int c = h.indexOf(':');
                 if (c > 0 && h.substring(0, c).trim().equalsIgnoreCase("content-length"))
-                    len = Integer.parseInt(h.substring(c + 1).trim());
+                    len = Long.parseLong(h.substring(c + 1).trim());
+            }
+            OutputStream out0 = s.getOutputStream();
+            String p0 = target.indexOf('?') >= 0 ? target.substring(0, target.indexOf('?')) : target;
+            if (p0.equals("/api/upload") && method.equals("POST")) {
+                // Datei direkt auf den Speicher schreiben, nicht in den Arbeitsspeicher
+                Map<String, String> uq = new HashMap<>();
+                if (target.indexOf('?') >= 0) parseQuery(target.substring(target.indexOf('?') + 1), uq);
+                if (!Store.flag("remote", true)) {
+                    send(out0, 403, "text/plain", new byte[0]);
+                    return;
+                }
+                s.setSoTimeout(60000);
+                json(out0, Transfer.upload(ctx, uq.get("path"), len, in));
+                return;
             }
             String body = "";
-            if (len > 0 && len < 65536) {
-                byte[] b = new byte[len];
+            if (len > 0 && len < 4000000) {
+                byte[] b = new byte[(int) len];
                 int got = 0;
                 while (got < len) {
-                    int n = in.read(b, got, len - got);
+                    int n = in.read(b, got, (int) len - got);
                     if (n < 0) break;
                     got += n;
                 }
@@ -146,7 +160,8 @@ public class RemoteServer {
                 path = target.substring(0, qi);
                 parseQuery(target.substring(qi + 1), q);
             }
-            if (!body.isEmpty() && !body.trim().startsWith("{")) parseQuery(body, q);
+            boolean jsonBody = body.trim().startsWith("{") || body.trim().startsWith("[");
+            if (!body.isEmpty() && !jsonBody) parseQuery(body, q);
             else if (!body.isEmpty()) {
                 try {
                     JSONObject o = new JSONObject(body);
@@ -162,7 +177,7 @@ public class RemoteServer {
                 send(out, 204, "text/plain", new byte[0]);
                 return;
             }
-            route(method, path, q, out);
+            route(method, path, q, jsonBody ? body : "", out);
         } catch (Exception e) {
             Log.w(TAG, "Anfrage fehlgeschlagen", e);
         } finally {
@@ -236,7 +251,7 @@ public class RemoteServer {
         return t;
     }
 
-    private void route(String method, String path, Map<String, String> q, OutputStream out) throws Exception {
+    private void route(String method, String path, Map<String, String> q, String body, OutputStream out) throws Exception {
         if (!Store.flag("remote", true)) {
             send(out, 403, "text/plain; charset=utf-8", "Fernsteuerung ist in bTUNES Mini ausgeschaltet".getBytes("UTF-8"));
             return;
@@ -308,6 +323,20 @@ public class RemoteServer {
             case "/api/play":
                 play(q);
                 json(out, onMain(this::state));
+                return;
+            case "/api/storage":
+                json(out, Transfer.storage());
+                return;
+            case "/api/check":
+                json(out, Transfer.check(body));
+                return;
+            case "/api/library":
+                json(out, Transfer.library(ctx));
+                return;
+            case "/api/delete":
+                if (q.containsKey("req")) json(out, Transfer.deleteState(q.get("req")));
+                else if (q.containsKey("album")) json(out, Transfer.requestDelete(ctx, Long.parseLong(q.get("album"))));
+                else send(out, 400, "text/plain", new byte[0]);
                 return;
             case "/api/art": {
                 String src = q.get("src");

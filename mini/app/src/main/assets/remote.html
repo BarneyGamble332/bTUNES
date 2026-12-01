@@ -56,6 +56,13 @@ nav button.sel{color:var(--acc);background:var(--line)}
 .bar{display:flex;gap:8px;align-items:center;margin-bottom:10px}
 .bar input{flex:1;background:var(--panel);border:0;border-radius:10px;padding:10px 12px;color:var(--text);font:inherit}
 .hint{color:var(--dim);font-size:14px;padding:10px 4px}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center;color:var(--dim);margin-bottom:10px}
+.drop.over{border-color:var(--acc);color:var(--acc)}
+.prog{height:10px;background:var(--panel);border-radius:6px;overflow:hidden;margin:6px 0}
+.prog i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.store{font-size:14px;color:var(--dim);margin-bottom:8px}
+button.del{color:#e0614a}
+h3{font-size:16px;margin:18px 0 6px}
 .hidden{display:none!important}
 </style>
 </head>
@@ -89,6 +96,7 @@ nav button.sel{color:var(--acc);background:var(--line)}
   <button data-v="kiste">Kiste</button>
   <button data-v="alben">Alben</button>
   <button data-v="pods">Podcasts</button>
+  <button data-v="transfer">Übertragen</button>
 </nav>
 <div id="view"></div>
 
@@ -180,6 +188,8 @@ async function render(){
       const l=await api('/api/albums');
       const draw=()=>{const q=$('#q').value.toLowerCase();grid($('#g'),l.filter(a=>!q||(a.name+' '+a.artist).toLowerCase().includes(q)).slice(0,200));};
       $('#q').oninput=draw;draw();
+    }else if(viewName==='transfer'){
+      await renderTransfer(v);
     }else if(viewName==='pods'){
       const l=await api('/api/podcasts');
       v.innerHTML=l.length?'<div class="list">'+l.map(s=>'<div class="row" data-i="'+s.i+'">'+img(s.art)+'<div class="t"><b>'+esc(s.title)+'</b><small>'+esc(s.author)+'</small></div></div>').join('')+'</div>'
@@ -202,6 +212,106 @@ async function episodes(i,name){
     return '<div class="row" data-ep="'+esc(e.id)+'" data-id="'+esc(e.id)+'">'+img(e.art)+'<div class="t"><b>'+esc(e.title)+'</b><small>'+esc(meta)+'</small></div></div>';}).join('')+'</div>';
   $('#back').onclick=render;
   v.querySelectorAll('.row').forEach(r=>r.onclick=()=>play('show='+i+'&ep='+encodeURIComponent(r.dataset.ep)));
+}
+
+/* ---------- Übertragen: Musik aufs Handy, Alben löschen ---------- */
+const OKEXT=new Set('mp3 m4a aac flac ogg opus wav wma alac ape mka jpg jpeg png webp gif bmp cue m3u m3u8 nfo txt log sfv lrc'.split(' '));
+const mb=b=>b>=1073741824?(b/1073741824).toFixed(1).replace('.',',')+' GB':Math.round(b/1048576)+' MB';
+let up=null; // laufende Übertragung
+async function renderTransfer(v){
+  v.innerHTML=`<div class="store" id="store">Speicher wird geprüft …</div>
+  <div class="drop" id="drop">Album-Ordner vom PC hierher ziehen<br><br>
+    <button id="pickDir">Ordner wählen</button> <button id="pickFiles">Dateien wählen</button>
+    <input type="file" id="inDir" webkitdirectory directory multiple class="hidden">
+    <input type="file" id="inFiles" multiple class="hidden"></div>
+  <div id="upBox" class="hidden"><div id="upText" class="hint"></div><div class="prog"><i id="upBar"></i></div>
+    <button class="small" id="upStop">Abbrechen</button></div>
+  <h3>Alben auf dem Handy</h3><div class="bar"><input id="lq" type="search" placeholder="Filtern"></div><div class="list" id="lib"><div class="hint">Lade …</div></div>`;
+  storage();
+  $('#pickDir').onclick=()=>$('#inDir').click();
+  $('#pickFiles').onclick=()=>$('#inFiles').click();
+  const fromInput=inp=>{const l=[...inp.files].map(f=>({f,p:f.webkitRelativePath||('Hochgeladen/'+f.name)}));inp.value='';send(l);};
+  $('#inDir').onchange=()=>fromInput($('#inDir'));
+  $('#inFiles').onchange=()=>fromInput($('#inFiles'));
+  const d=$('#drop');
+  d.ondragover=e=>{e.preventDefault();d.classList.add('over');};
+  d.ondragleave=()=>d.classList.remove('over');
+  d.ondrop=async e=>{e.preventDefault();d.classList.remove('over');
+    const items=[...e.dataTransfer.items].map(i=>i.webkitGetAsEntry&&i.webkitGetAsEntry()).filter(Boolean);
+    const out=[];for(const it of items)await walk(it,'',out);
+    send(out.map(x=>({f:x.f,p:x.p.includes('/')?x.p:'Hochgeladen/'+x.p})));};
+  $('#upStop').onclick=()=>{if(up){up.stop=true;up.xhr&&up.xhr.abort();}};
+  if(up)showUp();
+  library();
+}
+function walk(entry,path,out){
+  return new Promise(res=>{
+    if(entry.isFile)entry.file(f=>{out.push({f,p:path+f.name});res();},()=>res());
+    else if(entry.isDirectory){const r=entry.createReader(),all=[];
+      const next=()=>r.readEntries(async es=>{if(!es.length){for(const e of all)await walk(e,path+entry.name+'/',out);res();}else{all.push(...es);next();}},()=>res());next();}
+    else res();});
+}
+async function storage(){try{const s=await api('/api/storage');const el=$('#store');if(el)el.textContent='Frei auf dem Handy: '+mb(s.free)+' von '+mb(s.total);}catch(e){}}
+function showUp(){const b=$('#upBox');if(!b||!up)return;b.classList.remove('hidden');
+  $('#upText').textContent=up.text;$('#upBar').style.width=(up.total?Math.min(100,up.done*100/up.total):0)+'%';}
+async function send(list){
+  if(up){alert('Es läuft schon eine Übertragung.');return;}
+  list=list.filter(x=>OKEXT.has((x.f.name.split('.').pop()||'').toLowerCase())&&!x.f.name.startsWith('.'));
+  if(!list.length){alert('Keine Musikdateien gefunden.');return;}
+  up={text:'Prüfe, was schon auf dem Handy ist …',done:0,total:0,stop:false};showUp();
+  let chk;
+  try{chk=await api('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(list.map(x=>({p:x.p,s:x.f.size})))});}
+  catch(e){up.text='Handy nicht erreichbar.';showUp();up=null;return;}
+  const todo=chk.missing.map(i=>list[i]);
+  if(!todo.length){up.text='Alles schon auf dem Handy ('+list.length+' Dateien).';showUp();up=null;return;}
+  if(chk.need>chk.free){up.text='Zu wenig Platz: '+mb(chk.need)+' nötig, '+mb(chk.free)+' frei.';showUp();up=null;return;}
+  up.total=chk.need;let ok=0,fail=0;const t0=Date.now();
+  for(let i=0;i<todo.length&&!up.stop;i++){
+    const x=todo[i],base=up.done;
+    const r=await new Promise(res=>{
+      const xhr=new XMLHttpRequest();up.xhr=xhr;
+      xhr.open('POST','/api/upload?path='+encodeURIComponent(x.p));
+      xhr.upload.onprogress=e=>{up.done=base+e.loaded;const sp=up.done/Math.max(1,(Date.now()-t0)/1000);
+        up.text=`${i+1}/${todo.length}: ${x.p} · ${mb(up.done)} von ${mb(up.total)} · ${(sp/1048576).toFixed(1).replace('.',',')} MB/s`;showUp();};
+      xhr.onload=()=>{try{res(JSON.parse(xhr.responseText));}catch(e){res({ok:false,error:'Antwort unklar'});}};
+      xhr.onerror=xhr.onabort=()=>res({ok:false,error:up.stop?'abgebrochen':'Verbindung unterbrochen'});
+      xhr.send(x.f);});
+    up.done=base+x.f.size;
+    if(r.ok)ok++;else{fail++;if(/voll/.test(r.error||'')){up.text=r.error;break;}}
+  }
+  up.text=(up.stop?'Abgebrochen. ':'Fertig. ')+ok+' Dateien übertragen'+(fail?', '+fail+' fehlgeschlagen (nochmal starten macht weiter)':'')+'.'
+    +(ok?' Die Alben erscheinen gleich in bTUNES Mini.':'');
+  showUp();up.xhr=null;const done=up;up=null;
+  storage();setTimeout(library,2500);
+  void done;
+}
+let libList=[];
+async function library(){
+  const el=$('#lib');if(!el)return;
+  try{libList=await api('/api/library');}catch(e){el.innerHTML='<div class="hint">Laden fehlgeschlagen.</div>';return;}
+  const draw=()=>{const q=($('#lq')||{value:''}).value.toLowerCase();
+    const l=libList.filter(a=>!q||(a.name+' '+a.artist).toLowerCase().includes(q));
+    el.innerHTML=l.length?l.map(a=>'<div class="row" data-id="a'+a.id+'">'+img(a.art)+'<div class="t"><b>'+esc(a.name)+'</b><small>'+esc([a.artist,a.count+' Titel',mb(a.bytes),a.folder].filter(Boolean).join(' · '))+'</small></div><button class="small del" data-del="'+a.id+'">Löschen</button></div>').join('')
+      :'<div class="hint">Keine Alben.</div>';
+    el.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();del(b);});};
+  $('#lq').oninput=draw;draw();
+}
+async function del(b){
+  const row=b.closest('.row'),name=row.querySelector('b').textContent;
+  if(!confirm('„'+name+'“ vom Handy löschen?\n\nDas muss danach noch am Handy bestätigt werden.'))return;
+  b.disabled=true;b.textContent='Bitte am Handy bestätigen …';
+  let r;
+  try{r=await api('/api/delete?album='+b.dataset.del,{method:'POST'});}catch(e){b.textContent='Fehler';return;}
+  const id=r.req;
+  for(let k=0;k<200;k++){
+    await new Promise(res=>setTimeout(res,1500));
+    try{r=await api('/api/delete?req='+id);}catch(e){continue;}
+    if(r.state==='deleted'){b.textContent='Gelöscht';row.style.opacity=.4;storage();setTimeout(library,1500);return;}
+    if(r.state==='kept'){b.textContent='Am Handy abgelehnt';break;}
+    if(r.state==='timeout'){b.textContent='Nicht bestätigt';break;}
+    if(r.state==='error'){b.textContent='Fehler beim Löschen';break;}
+  }
+  setTimeout(()=>{b.disabled=false;b.textContent='Löschen';},4000);
 }
 
 poll();render();
