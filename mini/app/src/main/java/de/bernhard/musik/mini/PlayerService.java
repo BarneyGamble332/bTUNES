@@ -267,7 +267,7 @@ public class PlayerService extends Service {
     }
 
     public void setShuffle(boolean on) {
-        Store.flag("shuffle", on);
+        Store.setFlag("shuffle", on);
         Item it = current();
         if (it != null && it.type == Item.MUSIC) player.setShuffleModeEnabled(on);
         notifyAll2();

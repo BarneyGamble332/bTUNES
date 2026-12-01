@@ -17,7 +17,7 @@ public final class Store {
         return p().getBoolean(k, def);
     }
 
-    public static void flag(String k, boolean v) {
+    public static void setFlag(String k, boolean v) {
         p().edit().putBoolean(k, v).apply();
     }
 

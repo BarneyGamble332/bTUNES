@@ -215,7 +215,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
                 .setTitle("Radio-Modus")
                 .setMultiChoiceItems(items, on, (d, i, v) -> on[i] = v)
                 .setPositiveButton("OK", (d, w) -> {
-                    for (int i = 0; i < keys.length; i++) Store.flag(keys[i], on[i]);
+                    for (int i = 0; i < keys.length; i++) Store.setFlag(keys[i], on[i]);
                     applyScreenMode();
                     wake();
                 })

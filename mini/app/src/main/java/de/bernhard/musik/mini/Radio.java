@@ -96,7 +96,7 @@ public final class Radio {
         }
         if (l.isEmpty()) throw new Exception("Keine Sender gefunden");
         saveFavorites(l);
-        Store.flag("radioInit", true);
+        Store.setFlag("radioInit", true);
     }
 
     /** Sendersuche nach Name (optional Land). */
