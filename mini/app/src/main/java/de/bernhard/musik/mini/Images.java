@@ -1,13 +1,11 @@
 package de.bernhard.musik.mini;
 
-import android.content.ContentUris;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.MediaStore;
 import android.util.LruCache;
 import android.util.Size;
 import android.widget.ImageView;
@@ -103,14 +101,8 @@ public final class Images {
             }
             return d;
         }
-        if (src.startsWith("content://media/external/audio/albumart/") && Build.VERSION.SDK_INT >= 29) {
-            long id = Long.parseLong(src.substring(src.lastIndexOf('/') + 1));
-            Uri u = ContentUris.withAppendedId(MediaStore.Audio.Albums.EXTERNAL_CONTENT_URI, id);
-            Bitmap b = App.ctx().getContentResolver().loadThumbnail(u, new Size(512, 512), null);
-            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
-            b.compress(Bitmap.CompressFormat.JPEG, 90, bo);
-            return bo.toByteArray();
-        }
+        long album = Covers.albumId(src);
+        if (album >= 0) return Covers.forAlbum(App.ctx(), album); // eigener Cover-Leser
         Uri u = src.startsWith("/") ? Uri.fromFile(new File(src)) : Uri.parse(src);
         try (InputStream in = App.ctx().getContentResolver().openInputStream(u)) {
             return in == null ? null : Net.readAll(in);
