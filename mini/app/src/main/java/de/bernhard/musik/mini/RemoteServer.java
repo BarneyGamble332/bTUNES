@@ -145,6 +145,14 @@ public class RemoteServer {
             }
             OutputStream out0 = s.getOutputStream();
             String p0 = target.indexOf('?') >= 0 ? target.substring(0, target.indexOf('?')) : target;
+            if (p0.equals("/api/camera.mjpg")) {
+                if (!Store.flag("remote", true)) {
+                    send(out0, 403, "text/plain", new byte[0]);
+                    return;
+                }
+                streamCamera(s, out0);
+                return;
+            }
             if (p0.equals("/api/upload") && method.equals("POST")) {
                 // Datei direkt auf den Speicher schreiben, nicht in den Arbeitsspeicher
                 Map<String, String> uq = new HashMap<>();
@@ -214,6 +222,44 @@ public class RemoteServer {
                 s.close();
             } catch (IOException ignored) {
             }
+        }
+    }
+
+    /** Live-Bild als MJPEG (zeigt jeder Browser direkt in einem <img> an). */
+    private void streamCamera(Socket s, OutputStream out) throws Exception {
+        s.setSoTimeout(0);
+        s.setTcpNoDelay(true);
+        String head = "HTTP/1.1 200 OK\r\n"
+                + "Content-Type: multipart/x-mixed-replace; boundary=frame\r\n"
+                + "Cache-Control: no-store, no-cache\r\nPragma: no-cache\r\n"
+                + "Access-Control-Allow-Origin: *\r\nAccess-Control-Allow-Private-Network: true\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes("UTF-8"));
+        out.flush();
+        CameraHub.viewers.incrementAndGet();
+        log("Kamera: Zuschauer verbunden");
+        try {
+            long last = 0, idle = System.currentTimeMillis();
+            while (running) {
+                Object[] f = CameraHub.next(last, 3000);
+                long now = System.currentTimeMillis();
+                if (f == null) {
+                    if (!CameraHub.running() && now - idle > 5000) break; // Kamera am Handy aus
+                    continue;
+                }
+                last = (Long) f[0];
+                byte[] j = (byte[]) f[1];
+                out.write(("--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + j.length + "\r\n\r\n").getBytes("UTF-8"));
+                out.write(j);
+                out.write("\r\n".getBytes("UTF-8"));
+                out.flush();
+                idle = now;
+            }
+        } catch (IOException ignored) {
+            // Browser hat die Seite geschlossen
+        } finally {
+            CameraHub.viewers.decrementAndGet();
+            log("Kamera: Zuschauer getrennt");
         }
     }
 
@@ -361,6 +407,25 @@ public class RemoteServer {
                     for (String l : logLines) sb.append(l).append('\n');
                 }
                 send(out, 200, "text/plain; charset=utf-8", sb.toString().getBytes("UTF-8"));
+                return;
+            }
+            case "/api/camera":
+                json(out, new JSONObject().put("running", CameraHub.running()).put("rotation", CameraHub.rotation())
+                        .put("mirror", CameraHub.mirror()).put("facing", CameraHub.facing()).put("viewers", CameraHub.viewers.get()));
+                return;
+            case "/api/camera.jpg": {
+                byte[] j = CameraHub.latest();
+                if (j == null && CameraHub.running()) { // es schaut gerade niemand zu: ein Bild anfordern
+                    CameraHub.viewers.incrementAndGet();
+                    try {
+                        Object[] f = CameraHub.next(0, 3000);
+                        if (f != null) j = (byte[]) f[1];
+                    } finally {
+                        CameraHub.viewers.decrementAndGet();
+                    }
+                }
+                if (j == null) send(out, 404, "text/plain; charset=utf-8", "Kamera ist aus".getBytes("UTF-8"));
+                else send(out, 200, "image/jpeg", j);
                 return;
             }
             case "/api/storage":

@@ -37,7 +37,8 @@ button.on{color:var(--acc)}
 button.small{padding:7px 11px;font-size:14px}
 .vol{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:8px 12px;margin:8px 0 14px}
 .vol span{color:var(--dim);font-size:14px;min-width:58px}
-nav{display:flex;gap:6px;margin:6px 0 10px}
+nav{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+nav button{min-width:96px}
 nav button{flex:1}
 nav button.sel{color:var(--acc);background:var(--line)}
 .list{display:flex;flex-direction:column;gap:2px}
@@ -63,6 +64,10 @@ nav button.sel{color:var(--acc);background:var(--line)}
 .store{font-size:14px;color:var(--dim);margin-bottom:8px}
 button.del{color:#e0614a}
 h3{font-size:16px;margin:18px 0 6px}
+.camBox{position:relative;width:100%;height:min(72vh,720px);background:#000;border-radius:14px;overflow:hidden}
+.camBox img{position:absolute;left:50%;top:50%;transform-origin:center}
+.camBox .msg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--dim);padding:20px}
+.camBox:fullscreen{border-radius:0;height:100vh}
 .hidden{display:none!important}
 </style>
 </head>
@@ -97,6 +102,7 @@ h3{font-size:16px;margin:18px 0 6px}
   <button data-v="alben">Alben</button>
   <button data-v="pods">Podcasts</button>
   <button data-v="transfer">Übertragen</button>
+  <button data-v="cam">Kamera</button>
 </nav>
 <div id="view"></div>
 
@@ -170,6 +176,7 @@ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
 const img=a=>a?'<img loading="lazy" src="'+esc(a)+'&px=200" alt="">':'<div class="ph"></div>';
 
 async function render(){
+  stopCam();
   const v=$('#view');v.innerHTML='<div class="hint">Lade …</div>';
   try{
     if(viewName==='radio'){
@@ -188,6 +195,8 @@ async function render(){
       const l=await api('/api/albums');
       const draw=()=>{const q=$('#q').value.toLowerCase();grid($('#g'),l.filter(a=>!q||(a.name+' '+a.artist).toLowerCase().includes(q)).slice(0,200));};
       $('#q').oninput=draw;draw();
+    }else if(viewName==='cam'){
+      renderCam(v);
     }else if(viewName==='transfer'){
       await renderTransfer(v);
     }else if(viewName==='pods'){
@@ -331,6 +340,40 @@ async function del(b){
   }
   setTimeout(()=>{b.disabled=false;b.textContent='Löschen';},4000);
 }
+
+/* ---------- Kamera: Live-Bild vom Handy ---------- */
+let camTimer=null,camRot=0,camOn=false;
+function stopCam(){if(camTimer){clearInterval(camTimer);camTimer=null;}const i=$('#camImg');if(i){i.removeAttribute('src');}camOn=false;}
+function fitCam(){
+  const box=$('#camBox'),im=$('#camImg');if(!box||!im||!im.naturalWidth)return;
+  const W=box.clientWidth,H=box.clientHeight,side=camRot%180!==0;
+  const iw=im.naturalWidth,ih=im.naturalHeight,rw=side?ih:iw,rh=side?iw:ih;
+  const s=Math.min(W/rw,H/rh);
+  im.style.width=(iw*s)+'px';im.style.height=(ih*s)+'px';
+  im.style.transform='translate(-50%,-50%) rotate('+camRot+'deg)';
+}
+function renderCam(v){
+  v.innerHTML=`<div class="camBox" id="camBox"><img id="camImg" alt=""><div class="msg" id="camMsg">Verbinde …</div></div>
+  <div class="bar" style="margin-top:10px"><button id="camFull">Vollbild</button><a id="camShot" download><button>Foto speichern</button></a>
+  <span class="hint" id="camInfo"></span></div>
+  <div class="hint">Das Bild kommt nur, solange am Handy der Reiter „Kamera“ offen ist. Umschalten vorne/hinten, Bildqualität und Licht am Handy.</div>`;
+  const im=$('#camImg');
+  im.onload=fitCam;
+  $('#camFull').onclick=()=>{const b=$('#camBox');(b.requestFullscreen||b.webkitRequestFullscreen||(()=>{})).call(b);};
+  $('#camShot').onclick=()=>{$('#camShot').href='/api/camera.jpg?'+Date.now();$('#camShot').download='kamera-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.jpg';};
+  const check=async()=>{
+    let c;try{c=await api('/api/camera');}catch(e){$('#camMsg').textContent='Handy nicht erreichbar.';$('#camMsg').classList.remove('hidden');return;}
+    camRot=c.rotation||0;
+    $('#camInfo').textContent=c.running?('Kamera '+c.facing+(c.viewers?' · '+c.viewers+' schaut zu':'')):'';
+    if(c.running&&!camOn){camOn=true;im.src='/api/camera.mjpg?'+Date.now();$('#camMsg').classList.add('hidden');}
+    else if(!c.running){if(camOn){im.removeAttribute('src');camOn=false;}
+      $('#camMsg').textContent='Am Handy in bTUNES Mini den Reiter „Kamera“ öffnen – dann erscheint hier das Bild.';$('#camMsg').classList.remove('hidden');}
+    fitCam();
+  };
+  check();camTimer=setInterval(check,2000);
+}
+window.addEventListener('resize',fitCam);
+document.addEventListener('fullscreenchange',()=>setTimeout(fitCam,100));
 
 poll();render();
 </script>

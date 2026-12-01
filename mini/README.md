@@ -10,6 +10,7 @@ Kleiner Bruder von bTUNES für alte Handys ab **Android 4.4** (gebaut für ein G
 - **Plattenkiste:** unter „Platte“ – zufällig gemischte, vollständige Alben mit Cover (mind. 4 Titel, lückenlose Titelnummern) zum Durchblättern; Antippen legt auf
 - **Fernbedienung im WLAN:** im Browser `http://<Adresse>:8686` öffnen (Adresse steht unter der Platte). Schnittstelle `/api/state`, `/api/cmd`, `/api/play`, `/api/radio`, `/api/albums`, `/api/podcasts` – auch für bTUNES gedacht
 - **Musik übers WLAN aufs Handy:** in der Fernbedienung unter „Übertragen“ Album-Ordner wählen oder hineinziehen; landen in `Music/…`, schon vorhandene Dateien werden übersprungen. Alben lassen sich dort auch löschen – aber erst, wenn es **am Handy bestätigt** wird
+- **Kamera:** eigener Reiter mit Vorschau (vorne/hinten, Bildqualität, Licht). Solange er offen ist, zeigt die Fernbedienung unter „Kamera“ das Live-Bild (`/api/camera.mjpg`, Einzelbild `/api/camera.jpg`)
 
 Technik: natives Java ohne Web-Oberfläche, ExoPlayer 2.19 (letzte Reihe für Android 4.4), Conscrypt + mitgelieferte Stammzertifikate, damit heutige HTTPS-Seiten auf KitKat funktionieren.
 

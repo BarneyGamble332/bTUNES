@@ -47,6 +47,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     private MusikTab musik;
     private PlayerService svc;
     private CrateOverlay crate;
+    private CameraTab camera;
     private boolean bootStart;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean dimmed, swallow;
@@ -91,6 +92,8 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         tabs.add(musik);
         tabs.add(new RadioTab(this));
         tabs.add(new PodcastTab(this));
+        camera = new CameraTab(this);
+        tabs.add(camera);
         for (Tab t : tabs) {
             t.setVisibility(View.GONE);
             content.addView(t, new FrameLayout.LayoutParams(MATCH, MATCH));
@@ -99,14 +102,14 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         LinearLayout bar = row(this);
         bar.setBackgroundColor(PANEL);
         bar.setPadding(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 4));
-        String[] names = {"Platte", "Musik", "Radio", "Podcasts"};
+        String[] names = {"Platte", "Musik", "Radio", "Podcasts", "Kamera"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
-            Button b = key(this, names[i], 15);
+            Button b = key(this, names[i], 14);
             b.setGravity(Gravity.CENTER);
             b.setOnClickListener(v -> show(idx));
             tabKeys.add(b);
-            bar.addView(b, lpm(0, dp(this, 46), 1, dp(this, 3), 0, dp(this, 3), 0));
+            bar.addView(b, lpm(0, dp(this, 46), 1, dp(this, 2), 0, dp(this, 2), 0));
         }
         root.addView(bar, lp(MATCH, WRAP, 0));
         FrameLayout top = new FrameLayout(this);
@@ -144,6 +147,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
         resumed = true;
         shown = new java.lang.ref.WeakReference<>(this);
         h.post(this::confirmPending);
+        camera.update();
         applyScreenMode();
         wake();
         if (current >= 0) tabs.get(current).shown();
@@ -152,6 +156,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
     @Override
     protected void onPause() {
         resumed = false;
+        camera.update(); // Kamera freigeben, wenn die App nicht sichtbar ist
         h.removeCallbacks(dimR);
         super.onPause();
     }
@@ -171,6 +176,7 @@ public class MainActivity extends Activity implements PlayerService.Listener {
             tabs.get(i).back();
             return;
         }
+        if (current >= 0) tabs.get(current).hidden();
         current = i;
         for (int k = 0; k < tabs.size(); k++) {
             tabs.get(k).setVisibility(k == i ? View.VISIBLE : View.GONE);
@@ -254,6 +260,22 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     // ---------- Berechtigungen ----------
 
+    public boolean isResumedNow() {
+        return resumed;
+    }
+
+    public boolean hasCameraPermission() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean askedCam;
+
+    public void askCameraPermission() {
+        if (Build.VERSION.SDK_INT < 23 || askedCam) return;
+        askedCam = true;
+        requestPermissions(new String[]{Manifest.permission.CAMERA}, 2);
+    }
+
     private String audioPerm() {
         return Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : Manifest.permission.READ_EXTERNAL_STORAGE;
     }
@@ -276,6 +298,10 @@ public class MainActivity extends Activity implements PlayerService.Listener {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 2) {
+            camera.update();
+            return;
+        }
         if (hasAudioPermission()) musik.reload();
     }
 

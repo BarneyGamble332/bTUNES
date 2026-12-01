@@ -19,6 +19,9 @@ public abstract class Tab extends FrameLayout {
     /** Reiter wird angezeigt. */
     public void shown() {}
 
+    /** Reiter wird verlassen. */
+    public void hidden() {}
+
     /** Wiedergabe hat sich geändert. */
     public void playerChanged() {}
 
