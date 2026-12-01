@@ -40,6 +40,37 @@ public final class Transfer {
             "jpg", "jpeg", "png", "webp", "gif", "bmp", "cue", "m3u", "m3u8", "nfo", "txt", "log", "sfv", "lrc"));
     private static final long RESERVE = 50L * 1024 * 1024; // so viel bleibt immer frei
 
+    // Während einer Übertragung: WLAN nicht in den Stromsparmodus, Prozessor wach
+    private static android.net.wifi.WifiManager.WifiLock wifiLock;
+    private static android.os.PowerManager.WakeLock wakeLock;
+    private static final Runnable release = () -> {
+        try {
+            if (wifiLock != null && wifiLock.isHeld()) wifiLock.release();
+            if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        } catch (Exception ignored) {
+        }
+    };
+
+    public static void busy(Context c) {
+        main.post(() -> {
+            try {
+                if (wifiLock == null) {
+                    android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+                    wifiLock = wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "mini-upload");
+                    wifiLock.setReferenceCounted(false);
+                    android.os.PowerManager pm = (android.os.PowerManager) c.getSystemService(Context.POWER_SERVICE);
+                    wakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "mini:upload");
+                    wakeLock.setReferenceCounted(false);
+                }
+                if (!wifiLock.isHeld()) wifiLock.acquire();
+                if (!wakeLock.isHeld()) wakeLock.acquire();
+                main.removeCallbacks(release);
+                main.postDelayed(release, 90000); // 1½ Minuten nach der letzten Datei wieder freigeben
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
     /** Zähler, damit die Musikliste weiß, dass sich etwas geändert hat. */
     public static volatile int libVersion;
 
@@ -116,8 +147,8 @@ public final class Transfer {
             return new JSONObject().put("ok", false).put("error", "Ordner lässt sich nicht anlegen");
         File tmp = new File(f.getPath() + ".part");
         long got = 0;
-        try (OutputStream out = new FileOutputStream(tmp)) {
-            byte[] buf = new byte[65536];
+        try (OutputStream out = new java.io.BufferedOutputStream(new FileOutputStream(tmp), 256 * 1024)) {
+            byte[] buf = new byte[128 * 1024];
             while (got < len) {
                 int n = in.read(buf, 0, (int) Math.min(buf.length, len - got));
                 if (n < 0) break;

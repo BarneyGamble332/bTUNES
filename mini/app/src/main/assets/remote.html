@@ -138,7 +138,7 @@ const currentId=()=>st.id||'';
 async function poll(){
   try{show(await api('/api/state'));}
   catch(e){$('#conn').textContent='keine Verbindung';$('#conn').classList.add('off');}
-  setTimeout(poll,document.hidden?5000:1000);
+  setTimeout(poll,document.hidden?5000:up?4000:1000);
 }
 
 $('#bPlay').onclick=()=>cmd('toggle');
@@ -226,6 +226,7 @@ async function renderTransfer(v){
     <input type="file" id="inFiles" multiple class="hidden"></div>
   <div id="upBox" class="hidden"><div id="upText" class="hint"></div><div class="prog"><i id="upBar"></i></div>
     <button class="small" id="upStop">Abbrechen</button></div>
+  <div class="hint"><a href="/api/log" target="_blank" style="color:var(--dim)">Protokoll anzeigen</a> (falls etwas nicht klappt)</div>
   <h3>Alben auf dem Handy</h3><div class="bar"><input id="lq" type="search" placeholder="Filtern"></div><div class="list" id="lib"><div class="hint">Lade …</div></div>`;
   storage();
   $('#pickDir').onclick=()=>$('#inDir').click();
@@ -265,21 +266,38 @@ async function send(list){
   const todo=chk.missing.map(i=>list[i]);
   if(!todo.length){up.text='Alles schon auf dem Handy ('+list.length+' Dateien).';showUp();up=null;return;}
   if(chk.need>chk.free){up.text='Zu wenig Platz: '+mb(chk.need)+' nötig, '+mb(chk.free)+' frei.';showUp();up=null;return;}
-  up.total=chk.need;let ok=0,fail=0;const t0=Date.now();
-  for(let i=0;i<todo.length&&!up.stop;i++){
-    const x=todo[i],base=up.done;
-    const r=await new Promise(res=>{
+  up.total=chk.need;let ok=0,fail=0,lastErr='';
+  const samples=[];   // für die aktuelle Geschwindigkeit (letzte Sekunden)
+  const speed=()=>{const now=Date.now();samples.push([now,up.done]);while(samples.length>2&&now-samples[0][0]>4000)samples.shift();
+    const a=samples[0],dt=(now-a[0])/1000;return dt>0.5?(up.done-a[1])/dt:0;};
+  const once=(x,i,base)=>new Promise(res=>{
       const xhr=new XMLHttpRequest();up.xhr=xhr;
       xhr.open('POST','/api/upload?path='+encodeURIComponent(x.p));
-      xhr.upload.onprogress=e=>{up.done=base+e.loaded;const sp=up.done/Math.max(1,(Date.now()-t0)/1000);
-        up.text=`${i+1}/${todo.length}: ${x.p} · ${mb(up.done)} von ${mb(up.total)} · ${(sp/1048576).toFixed(1).replace('.',',')} MB/s`;showUp();};
-      xhr.onload=()=>{try{res(JSON.parse(xhr.responseText));}catch(e){res({ok:false,error:'Antwort unklar'});}};
-      xhr.onerror=xhr.onabort=()=>res({ok:false,error:up.stop?'abgebrochen':'Verbindung unterbrochen'});
+      xhr.timeout=180000;
+      xhr.upload.onprogress=e=>{up.done=base+e.loaded;
+        up.text=`${i+1}/${todo.length}: ${x.p} · ${mb(up.done)} von ${mb(up.total)} · ${(speed()/1048576).toFixed(1).replace('.',',')} MB/s`;showUp();};
+      xhr.onload=()=>{try{res(JSON.parse(xhr.responseText));}catch(e){res({ok:false,error:'Antwort unklar (HTTP '+xhr.status+')'});}};
+      xhr.onerror=()=>res({ok:false,error:'Verbindung unterbrochen',net:true});
+      xhr.ontimeout=()=>res({ok:false,error:'Zeitüberschreitung',net:true});
+      xhr.onabort=()=>res({ok:false,error:'abgebrochen'});
       xhr.send(x.f);});
+  // wartet, bis das Handy wieder antwortet (z. B. nach kurzem WLAN-Aussetzer)
+  const waitPhone=async()=>{for(let k=0;k<45&&!up.stop;k++){try{await api('/api/state');return true;}catch(e){}
+    up.text='Handy antwortet nicht – warte … ('+(k*2)+' s)';showUp();await new Promise(r=>setTimeout(r,2000));}return false;};
+  for(let i=0;i<todo.length&&!up.stop;i++){
+    const x=todo[i],base=up.done;let r;
+    for(let attempt=1;attempt<=3&&!up.stop;attempt++){
+      r=await once(x,i,base);
+      if(r.ok||/voll|nicht erlaubt/.test(r.error||''))break;
+      up.done=base;lastErr=r.error;
+      if(r.net&&!(await waitPhone()))break;
+      up.text=`${i+1}/${todo.length}: ${x.p} – neuer Versuch (${attempt+1}/3) …`;showUp();
+      await new Promise(res=>setTimeout(res,1500));
+    }
     up.done=base+x.f.size;
-    if(r.ok)ok++;else{fail++;if(/voll/.test(r.error||'')){up.text=r.error;break;}}
+    if(r&&r.ok)ok++;else{fail++;lastErr=(r&&r.error)||lastErr;if(/voll/.test(lastErr)){up.text=lastErr;break;}}
   }
-  up.text=(up.stop?'Abgebrochen. ':'Fertig. ')+ok+' Dateien übertragen'+(fail?', '+fail+' fehlgeschlagen (nochmal starten macht weiter)':'')+'.'
+  up.text=(up.stop?'Abgebrochen. ':'Fertig. ')+ok+' Dateien übertragen'+(fail?', '+fail+' fehlgeschlagen ('+lastErr+') – nochmal starten macht weiter':'')+'.'
     +(ok?' Die Alben erscheinen gleich in bTUNES Mini.':'');
   showUp();up.xhr=null;const done=up;up=null;
   storage();setTimeout(library,2500);
@@ -291,7 +309,7 @@ async function library(){
   try{libList=await api('/api/library');}catch(e){el.innerHTML='<div class="hint">Laden fehlgeschlagen.</div>';return;}
   const draw=()=>{const q=($('#lq')||{value:''}).value.toLowerCase();
     const l=libList.filter(a=>!q||(a.name+' '+a.artist).toLowerCase().includes(q));
-    el.innerHTML=l.length?l.map(a=>'<div class="row" data-id="a'+a.id+'">'+img(a.art)+'<div class="t"><b>'+esc(a.name)+'</b><small>'+esc([a.artist,a.count+' Titel',mb(a.bytes),a.folder].filter(Boolean).join(' · '))+'</small></div><button class="small del" data-del="'+a.id+'">Löschen</button></div>').join('')
+    el.innerHTML=l.length?l.map(a=>'<div class="row" data-id="a'+a.id+'"><div class="t"><b>'+esc(a.name)+'</b><small>'+esc([a.artist,a.count+' Titel',mb(a.bytes),a.folder].filter(Boolean).join(' · '))+'</small></div><button class="small del" data-del="'+a.id+'">Löschen</button></div>').join('')
       :'<div class="hint">Keine Alben.</div>';
     el.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{e.stopPropagation();del(b);});};
   $('#lq').oninput=draw;draw();

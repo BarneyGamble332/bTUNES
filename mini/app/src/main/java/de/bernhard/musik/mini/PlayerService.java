@@ -158,7 +158,7 @@ public class PlayerService extends Service {
         if (ACT_TOGGLE.equals(a)) toggle();
         else if (ACT_NEXT.equals(a)) next();
         else if (ACT_PREV.equals(a)) prev();
-        return START_NOT_STICKY;
+        return START_STICKY; // nach einem Absturz startet Android den Dienst (und die Fernbedienung) neu
     }
 
     @Override

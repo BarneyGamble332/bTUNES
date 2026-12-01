@@ -44,7 +44,21 @@ public class RemoteServer {
 
     private final Context ctx;
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final ExecutorService pool = Executors.newFixedThreadPool(4);
+    // eigene Threads je Verbindung, damit eine Übertragung nie hinter Cover-Anfragen wartet
+    private final ExecutorService pool = Executors.newCachedThreadPool();
+    // Cover umrechnen kostet Speicher und Rechenzeit: höchstens zwei gleichzeitig
+    private static final java.util.concurrent.Semaphore artSlots = new java.util.concurrent.Semaphore(2);
+
+    // ---------- Fehlerprotokoll (abrufbar unter /api/log) ----------
+    private static final java.util.LinkedList<String> logLines = new java.util.LinkedList<>();
+
+    public static void log(String s) {
+        synchronized (logLines) {
+            logLines.add(new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.GERMAN).format(new java.util.Date()) + "  " + s);
+            while (logLines.size() > 80) logLines.removeFirst();
+        }
+        Log.i(TAG, s);
+    }
     private ServerSocket server;
     private Thread acceptor;
     private volatile boolean running;
@@ -61,6 +75,7 @@ public class RemoteServer {
                 try {
                     ServerSocket s = new ServerSocket();
                     s.setReuseAddress(true);
+                    s.setReceiveBufferSize(512 * 1024); // größere Pakete übers WLAN
                     s.bind(new InetSocketAddress(PORT));
                     server = s;
                     while (running) {
@@ -139,7 +154,21 @@ public class RemoteServer {
                     return;
                 }
                 s.setSoTimeout(60000);
-                json(out0, Transfer.upload(ctx, uq.get("path"), len, in));
+                s.setReceiveBufferSize(512 * 1024);
+                Transfer.busy(ctx);
+                long t0 = System.currentTimeMillis();
+                JSONObject res;
+                try {
+                    res = Transfer.upload(ctx, uq.get("path"), len, in);
+                } catch (Throwable e) {
+                    log("Übertragung abgebrochen (" + uq.get("path") + "): " + e);
+                    res = new JSONObject().put("ok", false).put("error", "Übertragung abgebrochen: " + e.getMessage());
+                }
+                long ms = Math.max(1, System.currentTimeMillis() - t0);
+                if (!res.optBoolean("ok")) log("Datei nicht gespeichert (" + uq.get("path") + "): " + res.optString("error"));
+                else log(String.format(java.util.Locale.GERMAN, "Empfangen: %s (%.1f MB in %.1f s, %.2f MB/s)", uq.get("path"),
+                        len / 1048576.0, ms / 1000.0, len / 1048576.0 / (ms / 1000.0)));
+                json(out0, res);
                 return;
             }
             String body = "";
@@ -178,8 +207,8 @@ public class RemoteServer {
                 return;
             }
             route(method, path, q, jsonBody ? body : "", out);
-        } catch (Exception e) {
-            Log.w(TAG, "Anfrage fehlgeschlagen", e);
+        } catch (Throwable e) {
+            log("Fehler bei Anfrage: " + e);
         } finally {
             try {
                 s.close();
@@ -324,6 +353,16 @@ public class RemoteServer {
                 play(q);
                 json(out, onMain(this::state));
                 return;
+            case "/api/log": {
+                StringBuilder sb = new StringBuilder("bTUNES Mini – Protokoll\n\n");
+                String crash = App.lastCrash();
+                if (crash != null) sb.append("Letzter Absturz:\n").append(crash).append("\n\n");
+                synchronized (logLines) {
+                    for (String l : logLines) sb.append(l).append('\n');
+                }
+                send(out, 200, "text/plain; charset=utf-8", sb.toString().getBytes("UTF-8"));
+                return;
+            }
             case "/api/storage":
                 json(out, Transfer.storage());
                 return;
@@ -349,13 +388,26 @@ public class RemoteServer {
                     send(out, 400, "text/plain", new byte[0]);
                     return;
                 }
-                Bitmap b = Images.loadSync(src, px);
-                if (b == null) {
+                byte[] jpg = null;
+                artSlots.acquire();
+                try {
+                    Bitmap b = Images.loadSync(src, px);
+                    if (b != null) {
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        b.compress(Bitmap.CompressFormat.JPEG, 85, bo);
+                        jpg = bo.toByteArray();
+                    }
+                } catch (Throwable e) {
+                    log("Cover fehlgeschlagen: " + e);
+                } finally {
+                    artSlots.release();
+                }
+                if (jpg == null) {
                     send(out, 404, "text/plain", new byte[0]);
                     return;
                 }
                 ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                b.compress(Bitmap.CompressFormat.JPEG, 85, bo);
+                bo.write(jpg);
                 send(out, 200, "image/jpeg", bo.toByteArray());
                 return;
             }
