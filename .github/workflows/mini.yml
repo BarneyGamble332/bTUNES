@@ -1,0 +1,61 @@
+name: bTUNES Mini bauen
+
+# Läuft nur, wenn sich etwas an bTUNES Mini ändert – unabhängig vom großen bTUNES
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - mini/**
+      - .github/workflows/mini.yml
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Aktuelle Stammzertifikate mitgeben (Android 4.4 kennt viele neue nicht)
+        run: |
+          mkdir -p mini/app/src/main/assets
+          cp /etc/ssl/certs/ca-certificates.crt mini/app/src/main/assets/cacerts.pem
+          grep -c "BEGIN CERTIFICATE" mini/app/src/main/assets/cacerts.pem
+
+      - name: Signaturschlüssel einsetzen (derselbe wie bei bTUNES)
+        run: |
+          mkdir -p ~/.android
+          base64 -d native/signing.p12.b64 > ~/.android/musik.p12
+          echo "BT_KEYSTORE=$HOME/.android/musik.p12" >> "$GITHUB_ENV"
+
+      - name: APK bauen
+        working-directory: mini
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          ok=0
+          for i in 1 2; do
+            if gradle assembleRelease --no-daemon --stacktrace -PvCode=$RUN_NUMBER; then ok=1; break; fi
+            echo "Versuch $i fehlgeschlagen, neuer Versuch in 30 s"; sleep 30
+          done
+          [ "$ok" = 1 ]
+          cp app/build/outputs/apk/release/app-release.apk ../bTUNES-Mini.apk
+
+      - name: APK als Download bereitstellen
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete mini-latest --yes --cleanup-tag || true
+          gh release create mini-latest bTUNES-Mini.apk --target "$GITHUB_SHA" \
+            --title "bTUNES Mini (Android 4.4+)" \
+            --notes "Kleiner Player für alte Handys (z. B. Galaxy S3 Neo): eigene Musik, Internetradio, Podcasts. Datei bTUNES-Mini.apk aufs Handy laden und öffnen (vorher in den Einstellungen „Unbekannte Quellen“ erlauben)."

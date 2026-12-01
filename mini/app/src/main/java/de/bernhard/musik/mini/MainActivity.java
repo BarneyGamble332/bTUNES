@@ -1,0 +1,259 @@
+package de.bernhard.musik.mini;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import static de.bernhard.musik.mini.Ui.*;
+
+public class MainActivity extends Activity implements PlayerService.Listener {
+    public static final String EXTRA_BOOT = "boot";
+    private static final long DIM_AFTER = 60000;
+
+    private final List<Tab> tabs = new ArrayList<>();
+    private final List<Button> tabKeys = new ArrayList<>();
+    private int current = -1;
+    private PlatteTab platte;
+    private MusikTab musik;
+    private PlayerService svc;
+    private boolean bootStart;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private boolean dimmed, swallow;
+
+    private final ServiceConnection conn = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName n, IBinder b) {
+            svc = ((PlayerService.Local) b).svc();
+            svc.addListener(MainActivity.this);
+            if (bootStart) {
+                bootStart = false;
+                if (!svc.active()) svc.resumeLast();
+            }
+            changed();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName n) {
+            svc = null;
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        bootStart = getIntent() != null && getIntent().getBooleanExtra(EXTRA_BOOT, false);
+        if (bootStart) {
+            // nach dem Einschalten auch über der Sperre anzeigen
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        getWindow().getDecorView().setBackgroundColor(BG);
+
+        LinearLayout root = col(this);
+        root.setBackgroundColor(BG);
+        FrameLayout content = new FrameLayout(this);
+        root.addView(content, lp(MATCH, 0, 1));
+
+        platte = new PlatteTab(this);
+        musik = new MusikTab(this);
+        tabs.add(platte);
+        tabs.add(musik);
+        tabs.add(new RadioTab(this));
+        tabs.add(new PodcastTab(this));
+        for (Tab t : tabs) {
+            t.setVisibility(View.GONE);
+            content.addView(t, new FrameLayout.LayoutParams(MATCH, MATCH));
+        }
+
+        LinearLayout bar = row(this);
+        bar.setBackgroundColor(PANEL);
+        bar.setPadding(dp(this, 4), dp(this, 4), dp(this, 4), dp(this, 4));
+        String[] names = {"Platte", "Musik", "Radio", "Podcasts"};
+        for (int i = 0; i < names.length; i++) {
+            final int idx = i;
+            Button b = key(this, names[i], 15);
+            b.setGravity(Gravity.CENTER);
+            b.setOnClickListener(v -> show(idx));
+            tabKeys.add(b);
+            bar.addView(b, lpm(0, dp(this, 46), 1, dp(this, 3), 0, dp(this, 3), 0));
+        }
+        root.addView(bar, lp(MATCH, WRAP, 0));
+        setContentView(root);
+
+        Intent si = new Intent(this, PlayerService.class);
+        try {
+            startService(si);
+        } catch (Exception ignored) {
+        }
+        bindService(si, conn, Context.BIND_AUTO_CREATE);
+
+        show(0);
+        askPermissions();
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i != null && i.getBooleanExtra(EXTRA_BOOT, false)) {
+            if (svc != null && !svc.active()) svc.resumeLast();
+            else bootStart = true;
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        applyScreenMode();
+        wake();
+        if (current >= 0) tabs.get(current).shown();
+    }
+
+    @Override
+    protected void onPause() {
+        h.removeCallbacks(dimR);
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (svc != null) svc.removeListener(this);
+        try {
+            unbindService(conn);
+        } catch (Exception ignored) {
+        }
+        super.onDestroy();
+    }
+
+    public void show(int i) {
+        if (i == current) {
+            tabs.get(i).back();
+            return;
+        }
+        current = i;
+        for (int k = 0; k < tabs.size(); k++) {
+            tabs.get(k).setVisibility(k == i ? View.VISIBLE : View.GONE);
+            tabKeys.get(k).setTextColor(k == i ? ACCENT : DIM);
+        }
+        tabs.get(i).shown();
+    }
+
+    public void showPlatte() {
+        show(0);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (current >= 0 && tabs.get(current).back()) return;
+        if (current != 0) {
+            show(0);
+            return;
+        }
+        moveTaskToBack(true); // nicht beenden – Musik läuft weiter
+    }
+
+    @Override
+    public void changed() {
+        for (Tab t : tabs) t.playerChanged();
+    }
+
+    // ---------- Berechtigungen ----------
+
+    private String audioPerm() {
+        return Build.VERSION.SDK_INT >= 33 ? "android.permission.READ_MEDIA_AUDIO" : Manifest.permission.READ_EXTERNAL_STORAGE;
+    }
+
+    public boolean hasAudioPermission() {
+        return Build.VERSION.SDK_INT < 23 || checkSelfPermission(audioPerm()) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private boolean asked;
+
+    public void askPermissions() {
+        if (Build.VERSION.SDK_INT < 23 || asked) return;
+        asked = true;
+        List<String> l = new ArrayList<>();
+        if (!hasAudioPermission()) l.add(audioPerm());
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED)
+            l.add("android.permission.POST_NOTIFICATIONS");
+        if (!l.isEmpty()) requestPermissions(l.toArray(new String[0]), 1);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (hasAudioPermission()) musik.reload();
+    }
+
+    // ---------- Radio-Modus: Bildschirm an, abdunkeln, Autostart ----------
+
+    public void radioModeDialog() {
+        final String[] items = {"Bildschirm anlassen", "Nach 1 Minute ohne Berührung abdunkeln",
+                "Nach dem Einschalten des Handys automatisch weiterspielen"};
+        final String[] keys = {"keepOn", "dim", "autostart"};
+        final boolean[] on = new boolean[keys.length];
+        for (int i = 0; i < keys.length; i++) on[i] = Store.flag(keys[i], true);
+        new AlertDialog.Builder(this)
+                .setTitle("Radio-Modus")
+                .setMultiChoiceItems(items, on, (d, i, v) -> on[i] = v)
+                .setPositiveButton("OK", (d, w) -> {
+                    for (int i = 0; i < keys.length; i++) Store.flag(keys[i], on[i]);
+                    applyScreenMode();
+                    wake();
+                })
+                .setNegativeButton("Abbrechen", null)
+                .show();
+    }
+
+    private void applyScreenMode() {
+        if (Store.flag("keepOn", true)) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    private final Runnable dimR = () -> setDim(true);
+
+    private void wake() {
+        if (dimmed) setDim(false);
+        h.removeCallbacks(dimR);
+        if (Store.flag("dim", true) && Store.flag("keepOn", true)) h.postDelayed(dimR, DIM_AFTER);
+    }
+
+    private void setDim(boolean d) {
+        dimmed = d;
+        WindowManager.LayoutParams a = getWindow().getAttributes();
+        a.screenBrightness = d ? 0.02f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        getWindow().setAttributes(a);
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        int a = ev.getActionMasked();
+        if (a == MotionEvent.ACTION_DOWN) {
+            swallow = dimmed; // erste Berührung im abgedunkelten Zustand weckt nur auf
+            wake();
+        }
+        if (swallow) {
+            if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) swallow = false;
+            return true;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
+}
