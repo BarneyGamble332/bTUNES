@@ -2876,6 +2876,41 @@ async function tvLoadMore(force){
 
 /* Wiedergabe: zuerst hls.js (verhält sich auf allen Geräten gleich, wählt Bildqualität und Tonspur passend zum Gerät),
    als Ausweg der eingebaute HLS-Abspieler des Browsers (WebView-Versionen der Hersteller unterscheiden sich stark) */
+/* Am Handy holt hls.js Senderlisten und Videostücke über die App selbst statt über die WebView.
+   Grund: Die Wiedergabelisten der ZDF-Sender tragen Zugangs-Schlüssel in der Adresse (…?hdnts=…~hmac=…);
+   die Standard-Weiterleitung von Capacitor verändert diese Zeichen, dann lehnt der Server ab (Fehler „status 0“). */
+function tvMakeLoader(req){
+  return class{
+    constructor(){this.stats={aborted:false,loaded:0,retry:0,total:0,chunkCount:0,bwEstimate:0,loading:{start:0,first:0,end:0},parsing:{start:0,end:0},buffering:{start:0,first:0,end:0}};this.ctx=null;this.dead=false;this.timer=0;}
+    destroy(){this.abort();}
+    abort(){this.dead=true;this.stats.aborted=true;clearTimeout(this.timer);}
+    load(context,config,callbacks){
+      this.ctx=context;const st=this.stats,my=this;st.loading.start=performance.now();
+      const lp=config.loadPolicy||{},tmo=(lp.maxLoadTimeMs||config.timeout||20000);
+      const bin=context.responseType==='arraybuffer',headers={};
+      if(context.rangeEnd)headers.Range='bytes='+context.rangeStart+'-'+(context.rangeEnd-1);
+      this.timer=setTimeout(()=>{if(my.dead)return;my.dead=true;callbacks.onTimeout&&callbacks.onTimeout(st,context,null);},tmo);
+      req(context.url,bin,headers).then(r=>{
+        if(my.dead)return;clearTimeout(my.timer);
+        if(r.status<200||r.status>=300){my.dead=true;callbacks.onError({code:r.status,text:'HTTP '+r.status},context,null,st);return;}
+        const n=bin?r.data.byteLength:r.data.length;
+        st.loading.first=st.loading.first||performance.now();st.loading.end=performance.now();st.loaded=st.total=n;
+        callbacks.onSuccess({url:r.url||context.url,data:r.data,code:r.status},st,context,null);
+      }).catch(e=>{if(my.dead)return;clearTimeout(my.timer);my.dead=true;callbacks.onError({code:0,text:String(e&&e.message||e)},context,null,st);});
+    }
+    getCacheAge(){return null;}
+    getResponseHeader(){return null;}
+  };
+}
+/* Anfrage über die App (CapacitorHttp ohne Umschreiben der Adresse) */
+async function tvNativeReq(url,bin,headers){
+  const H=nativePlugin('CapacitorHttp');
+  const r=await H.request({url,method:'GET',headers,responseType:bin?'arraybuffer':'text',shouldEncodeUrlParams:false,connectTimeout:15000,readTimeout:20000});
+  let data=r.data;
+  if(bin){data=typeof data==='string'?await (await fetch('data:application/octet-stream;base64,'+data)).arrayBuffer():data;}
+  else if(typeof data!=='string')data=String(data);
+  return{status:r.status,data,url:r.url};
+}
 /* Diagnose: was beim Senderstart passiert (lange auf das Bild drücken) */
 const TVLOG=[];let tvT0=0;
 function tvLog(t){TVLOG.push(((performance.now()-tvT0)/1000).toFixed(1).padStart(5)+'s  '+t);if(TVLOG.length>60)TVLOG.shift();if(!$('#tvDiag').classList.contains('hidden'))tvDiagShow();}
@@ -2918,7 +2953,8 @@ async function tvPlay(ch,ui=0,mode){
     if(tvMode==='native'){tvV.src=url;}
     else{await tvLoadHls();if(my!==tvTry)return;
       if(!window.Hls||!Hls.isSupported())throw new Error('HLS');
-      tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3,startLevel:-1,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:4});
+      tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3,startLevel:-1,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:4,
+        ...(window.TV_REQ||NATIVE&&nativePlugin('CapacitorHttp')?{loader:tvMakeLoader(window.TV_REQ||tvNativeReq)}:{})});
       tvHls.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{tvLog('Liste: '+d.levels.map(l=>(l.height||'?')+'p '+Math.round((l.bitrate||0)/1000)+'k '+(l.videoCodec||'')+'/'+(l.audioCodec||'')).join(' | '));
         if(tvHls.audioTracks&&tvHls.audioTracks.length)tvLog('Tonspuren: '+tvHls.audioTracks.map(a=>(a.name||a.lang||'?')+(a.audioCodec?' '+a.audioCodec:'')).join(' | '));});
       tvHls.on(Hls.Events.LEVEL_SWITCHED,(_,d)=>{const l=tvHls.levels[d.level];tvLog('Qualität: '+(l?l.height+'p':d.level));});
