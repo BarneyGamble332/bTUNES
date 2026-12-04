@@ -2930,7 +2930,8 @@ function tvLog(t){TVLOG.push(((performance.now()-tvT0)/1000).toFixed(1).padStart
 function tvDiagShow(){
   const ms=(window.MediaSource||window.ManagedMediaSource),sup=c=>{try{return ms&&ms.isTypeSupported('video/mp4; codecs="'+c+'"')?'ja':'nein';}catch(e){return '?';}};
   const v=$('#tvVideo');
-  const head=[navigator.userAgent,'Bildschirm '+screen.width+'x'+screen.height+' @'+devicePixelRatio,
+  const bv='1.__BUILD__';
+  const head=[bv.includes('__')?'bTUNES (Testversion)':'bTUNES Version '+bv,navigator.userAgent,'Bildschirm '+screen.width+'x'+screen.height+' @'+devicePixelRatio,
     'MSE '+(ms?'ja':'nein')+' · HLS eingebaut '+(v.canPlayType('application/vnd.apple.mpegurl')||'nein'),
     'H.264 High '+sup('avc1.640028')+' · HEVC '+sup('hvc1.1.6.L120.90')+' · AAC '+sup('mp4a.40.2')+' · E-AC-3 '+sup('ec-3'),
     'Video '+(v.videoWidth?v.videoWidth+'x'+v.videoHeight:'–')+' · Fehler '+(v.error?v.error.code+' '+(v.error.message||''):'keiner'),'—'];
@@ -2961,14 +2962,14 @@ async function tvPlay(ch,ui=0,mode){
   const url=ch.urls[ui];
   const nat=!!tvV.canPlayType('application/vnd.apple.mpegurl');
   tvMode=mode||((window.MediaSource||window.ManagedMediaSource)?'hls':'native');
-  tvTimer=setTimeout(()=>{if(my===tvTry){tvLog('Zeit abgelaufen');tvFail(my);}},tvMode==='hls'?15000:20000);
-  tvLog(ch.name+' · Adresse '+(ui+1)+'/'+ch.urls.length+' · '+(tvMode==='hls'?'hls.js':'eingebaut')+'\n        '+url);
+  tvTimer=setTimeout(()=>{if(my===tvTry){tvLog('Zeit abgelaufen');tvFail(my);}},tvMode==='native'?20000:12000);
+  tvLog(ch.name+' · Adresse '+(ui+1)+'/'+ch.urls.length+' · '+({hls:NATIVE?'hls.js über App':'hls.js',hlsw:'hls.js über WebView',native:'eingebaut'}[tvMode])+'\n        '+url);
   try{
     if(tvMode==='native'){tvV.src=url;}
-    else{await tvLoadHls();if(my!==tvTry)return;
+    else{await tvLoadHls();   // hls = über die App laden, hlsw = über die WebView ladenif(my!==tvTry)return;
       if(!window.Hls||!Hls.isSupported())throw new Error('HLS');
       tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3,startLevel:-1,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:4,
-        ...(window.TV_REQ||NATIVE&&nativePlugin('CapacitorHttp')?{loader:tvMakeLoader(window.TV_REQ||tvNativeReq)}:{})});
+        ...(tvMode==='hls'&&(window.TV_REQ||NATIVE&&nativePlugin('CapacitorHttp'))?{loader:tvMakeLoader(window.TV_REQ||tvNativeReq)}:{})});
       tvHls.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{tvLog('Liste: '+d.levels.map(l=>(l.height||'?')+'p '+Math.round((l.bitrate||0)/1000)+'k '+(l.videoCodec||'')+'/'+(l.audioCodec||'')).join(' | '));
         if(tvHls.audioTracks&&tvHls.audioTracks.length)tvLog('Tonspuren: '+tvHls.audioTracks.map(a=>(a.name||a.lang||'?')+(a.audioCodec?' '+a.audioCodec:'')).join(' | '));});
       tvHls.on(Hls.Events.LEVEL_SWITCHED,(_,d)=>{const l=tvHls.levels[d.level];tvLog('Qualität: '+(l?l.height+'p':d.level));});
@@ -2984,7 +2985,8 @@ async function tvPlay(ch,ui=0,mode){
 function tvFail(my){
   if(my!==tvTry||!tvCh)return;
   if(tvUi+1<tvCh.urls.length)return tvPlay(tvCh,tvUi+1,tvMode);
-  if(tvMode==='hls'&&tvV.canPlayType('application/vnd.apple.mpegurl'))return tvPlay(tvCh,0,'native');
+  if(tvMode==='hls'&&NATIVE)return tvPlay(tvCh,0,'hlsw');
+  if((tvMode==='hls'||tvMode==='hlsw')&&tvV.canPlayType('application/vnd.apple.mpegurl'))return tvPlay(tvCh,0,'native');
   tvTry++;tvDetach();const s=$('#tvScr');s.classList.remove('busy');s.classList.add('off');
   tvMsg(tvCh.name+' ist gerade nicht erreichbar');$('#tvMsg').insertAdjacentHTML('beforeend','<br><span class="dg" id="tvDg">Details</span>');tvScrState();
 }
