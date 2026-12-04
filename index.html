@@ -825,6 +825,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 #kino #kinoC2{right:178px}#kino.ctrl #kinoC2{background:var(--acc);color:#1a120b}
 #kino .kd{position:absolute;right:68px;top:calc(var(--safe-t) + 16px);height:36px;padding:0 14px;border-radius:18px;border:0;background:#ffffff22;color:#fff;font:600 13px system-ui;z-index:2}
 #kino .kh{position:absolute;left:12px;right:12px;bottom:calc(var(--safe-b) + 20px);text-align:center;color:#ffffffb0;font-size:13px;transition:opacity 1s;pointer-events:none}
+.tvdiag{position:absolute;inset:6px;z-index:20;background:#000d;border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;color:#cfe;font:11px/1.35 ui-monospace,monospace}
+.tvdiag pre{flex:1;margin:0;overflow:auto;white-space:pre-wrap;word-break:break-all;user-select:text;-webkit-user-select:text}
+.tvdiag div{display:flex;gap:8px}.tvdiag button{flex:1;height:36px;border:0;border-radius:9px;background:#ffffff22;color:#fff;font:600 13px system-ui}
+.tvmsg .dg{display:inline-block;margin-top:8px;padding:6px 12px;border-radius:14px;background:#ffffff26;font-size:12px;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -1009,6 +1013,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
         <video id="tvVideo" playsinline webkit-playsinline preload="none"></video>
         <div class="tvsnow"></div>
         <div class="tvmsg" id="tvMsg">Wähle unten einen Sender</div>
+        <div class="tvdiag hidden" id="tvDiag"><pre id="tvDiagT"></pre><div><button id="tvDiagCp">Kopieren</button><button id="tvDiagX">Schließen</button></div></div>
         <div class="tvosd"><span class="nr" id="tvOsdNr"></span><span class="nm" id="tvOsdNm"></span></div>
         <div class="tvctl">
           <button id="tvUp" aria-label="Nächster Sender"><svg class="i"><use href="#i-up"/></svg></button>
@@ -2871,6 +2876,18 @@ async function tvLoadMore(force){
 
 /* Wiedergabe: zuerst hls.js (verhält sich auf allen Geräten gleich, wählt Bildqualität und Tonspur passend zum Gerät),
    als Ausweg der eingebaute HLS-Abspieler des Browsers (WebView-Versionen der Hersteller unterscheiden sich stark) */
+/* Diagnose: was beim Senderstart passiert (lange auf das Bild drücken) */
+const TVLOG=[];let tvT0=0;
+function tvLog(t){TVLOG.push(((performance.now()-tvT0)/1000).toFixed(1).padStart(5)+'s  '+t);if(TVLOG.length>60)TVLOG.shift();if(!$('#tvDiag').classList.contains('hidden'))tvDiagShow();}
+function tvDiagShow(){
+  const ms=(window.MediaSource||window.ManagedMediaSource),sup=c=>{try{return ms&&ms.isTypeSupported('video/mp4; codecs="'+c+'"')?'ja':'nein';}catch(e){return '?';}};
+  const v=$('#tvVideo');
+  const head=[navigator.userAgent,'Bildschirm '+screen.width+'x'+screen.height+' @'+devicePixelRatio,
+    'MSE '+(ms?'ja':'nein')+' · HLS eingebaut '+(v.canPlayType('application/vnd.apple.mpegurl')||'nein'),
+    'H.264 High '+sup('avc1.640028')+' · HEVC '+sup('hvc1.1.6.L120.90')+' · AAC '+sup('mp4a.40.2')+' · E-AC-3 '+sup('ec-3'),
+    'Video '+(v.videoWidth?v.videoWidth+'x'+v.videoHeight:'–')+' · Fehler '+(v.error?v.error.code+' '+(v.error.message||''):'keiner'),'—'];
+  $('#tvDiagT').textContent=head.concat(TVLOG).join('\n');$('#tvDiag').classList.remove('hidden');
+}
 window.tvAt=0;const tvV=$('#tvVideo');let tvHls=null,tvCh=null,tvUi=0,tvTry=0,tvTimer=0,tvMode='';
 const tvLoadHls=()=>window.Hls?Promise.resolve():new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='lib/hls.min.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc);});
 function tvDetach(){clearTimeout(tvTimer);if(tvHls){try{tvHls.destroy();}catch(e){}tvHls=null;}
@@ -2886,6 +2903,7 @@ function tvScrState(){
 async function tvPlay(ch,ui=0,mode){
   if(!ch)return;
   const my=++tvTry;tvCh=ch;tvUi=ui;window.tvAt=Date.now();
+  if(!ui&&!mode){TVLOG.length=0;tvT0=performance.now();}
   if(!ui&&!mode){tvLast=[ch.id,...tvLast.filter(x=>x!==ch.id)].slice(0,10);store.set('tvlast',tvLast);}
   if(S.playing)ctl('pause');                                   // Musik/Radio anhalten
   tvDetach();
@@ -2894,12 +2912,18 @@ async function tvPlay(ch,ui=0,mode){
   const url=ch.urls[ui];
   const nat=!!tvV.canPlayType('application/vnd.apple.mpegurl');
   tvMode=mode||((window.MediaSource||window.ManagedMediaSource)?'hls':'native');
-  tvTimer=setTimeout(()=>{if(my===tvTry)tvFail(my);},tvMode==='hls'?15000:20000);
+  tvTimer=setTimeout(()=>{if(my===tvTry){tvLog('Zeit abgelaufen');tvFail(my);}},tvMode==='hls'?15000:20000);
+  tvLog(ch.name+' · Adresse '+(ui+1)+'/'+ch.urls.length+' · '+(tvMode==='hls'?'hls.js':'eingebaut')+'\n        '+url);
   try{
     if(tvMode==='native'){tvV.src=url;}
     else{await tvLoadHls();if(my!==tvTry)return;
       if(!window.Hls||!Hls.isSupported())throw new Error('HLS');
       tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3,startLevel:-1,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:4});
+      tvHls.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{tvLog('Liste: '+d.levels.map(l=>(l.height||'?')+'p '+Math.round((l.bitrate||0)/1000)+'k '+(l.videoCodec||'')+'/'+(l.audioCodec||'')).join(' | '));
+        if(tvHls.audioTracks&&tvHls.audioTracks.length)tvLog('Tonspuren: '+tvHls.audioTracks.map(a=>(a.name||a.lang||'?')+(a.audioCodec?' '+a.audioCodec:'')).join(' | '));});
+      tvHls.on(Hls.Events.LEVEL_SWITCHED,(_,d)=>{const l=tvHls.levels[d.level];tvLog('Qualität: '+(l?l.height+'p':d.level));});
+      tvHls.on(Hls.Events.FRAG_LOADED,(_,d)=>{if(!tvHls._f){tvHls._f=1;tvLog('erstes Stück geladen ('+Math.round(d.frag.duration)+' s)');}});
+      tvHls.on(Hls.Events.ERROR,(_,d)=>{tvLog((d.fatal?'FEHLER ':'Hinweis ')+d.type+' / '+d.details+(d.response&&d.response.code?' HTTP '+d.response.code:'')+(d.reason?' '+d.reason:'')+(d.error&&d.error.message?' '+d.error.message:''));});
       tvHls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal&&my===tvTry){if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!tvHls._rec){tvHls._rec=1;tvHls.recoverMediaError();}else tvFail(my);}});
       tvHls.on(Hls.Events.SUBTITLE_TRACKS_UPDATED,()=>{try{tvHls.subtitleTrack=-1;}catch(e){}});
       tvHls.loadSource(url);tvHls.attachMedia(tvV);}
@@ -2912,14 +2936,22 @@ function tvFail(my){
   if(tvUi+1<tvCh.urls.length)return tvPlay(tvCh,tvUi+1,tvMode);
   if(tvMode==='hls'&&tvV.canPlayType('application/vnd.apple.mpegurl'))return tvPlay(tvCh,0,'native');
   tvTry++;tvDetach();const s=$('#tvScr');s.classList.remove('busy');s.classList.add('off');
-  tvMsg(tvCh.name+' ist gerade nicht erreichbar');tvScrState();
+  tvMsg(tvCh.name+' ist gerade nicht erreichbar');$('#tvMsg').insertAdjacentHTML('beforeend','<br><span class="dg" id="tvDg">Details</span>');tvScrState();
 }
-tvV.addEventListener('playing',()=>{clearTimeout(tvTimer);$('#tvScr').classList.remove('busy');tvMsg('');tvScrState();});
+tvV.addEventListener('playing',()=>{tvLog('Bild läuft '+tvV.videoWidth+'x'+tvV.videoHeight);clearTimeout(tvTimer);$('#tvScr').classList.remove('busy');tvMsg('');tvScrState();});
 tvV.addEventListener('waiting',()=>$('#tvScr').classList.add('busy'));
 tvV.addEventListener('pause',tvScrState);
-tvV.addEventListener('error',()=>{if(tvV.getAttribute('src'))tvFail(tvTry);});
+tvV.addEventListener('error',()=>{tvLog('Video-Fehler '+(tvV.error?tvV.error.code+' '+(tvV.error.message||''):''));if(tvV.getAttribute('src'))tvFail(tvTry);});
+['loadedmetadata','stalled','waiting'].forEach(ev=>tvV.addEventListener(ev,()=>tvLog('Video: '+ev)));
 tvV.textTracks&&tvV.textTracks.addEventListener('addtrack',e=>{try{e.track.mode='disabled';}catch(x){}});   // Untertitel aus
 
+$('#tvMsg').addEventListener('click',e=>{if(e.target.id==='tvDg'){e.stopPropagation();tvDiagShow();}});
+$('#tvDiagX').onclick=e=>{e.stopPropagation();$('#tvDiag').classList.add('hidden');};
+$('#tvDiagCp').onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText($('#tvDiagT').textContent);toast('Kopiert');}catch(x){toast('Kopieren ging nicht');}};
+$('#tvDiag').addEventListener('click',e=>e.stopPropagation());
+{let lp=0,sx=0,sy=0;$('#tvScr').addEventListener('pointerdown',e=>{sx=e.clientX;sy=e.clientY;clearTimeout(lp);lp=setTimeout(tvDiagShow,900);});
+ $('#tvScr').addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-sx,e.clientY-sy)>12)clearTimeout(lp);});
+ ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('#tvScr').addEventListener(ev,()=>clearTimeout(lp)));}
 /* Listen und Umschalten */
 const tvIsFav=id=>tvFav.includes(id);
 function tvList(chip){
