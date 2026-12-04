@@ -2902,18 +2902,26 @@ function tvMakeLoader(req){
       const lp=config.loadPolicy||{},tmo=(lp.maxLoadTimeMs||config.timeout||20000);
       const bin=context.responseType==='arraybuffer',headers={};
       if(context.rangeEnd)headers.Range='bytes='+context.rangeStart+'-'+(context.rangeEnd-1);
-      this.timer=setTimeout(()=>{if(my.dead)return;my.dead=true;callbacks.onTimeout&&callbacks.onTimeout(st,context,null);},tmo);
+      this.timer=setTimeout(()=>{if(my.dead)return;if(window.tvLogN!=null&&tvLogN++<8)tvLog('  keine Antwort: '+context.url.split('?')[0].split('/').slice(-2).join('/'));my.dead=true;callbacks.onTimeout&&callbacks.onTimeout(st,context,null);},tmo);
+      const t0=performance.now(),short=context.url.split('?')[0].split('/').slice(-2).join('/');
       req(context.url,bin,headers).then(r=>{
+        if(window.tvLogN!=null&&tvLogN++<8)tvLog('  geladen '+short+' · HTTP '+r.status+' · '+Math.round(performance.now()-t0)+' ms');
         if(my.dead)return;clearTimeout(my.timer);
         if(r.status<200||r.status>=300){my.dead=true;callbacks.onError({code:r.status,text:'HTTP '+r.status},context,null,st);return;}
         const n=bin?r.data.byteLength:r.data.length;
         st.loading.first=st.loading.first||performance.now();st.loading.end=performance.now();st.loaded=st.total=n;
         callbacks.onSuccess({url:r.url||context.url,data:r.data,code:r.status},st,context,null);
-      }).catch(e=>{if(my.dead)return;clearTimeout(my.timer);my.dead=true;callbacks.onError({code:0,text:String(e&&e.message||e)},context,null,st);});
+      }).catch(e=>{if(window.tvLogN!=null&&tvLogN++<8)tvLog('  Fehler '+short+' · '+String(e&&e.message||e)+' · '+Math.round(performance.now()-t0)+' ms');if(my.dead)return;clearTimeout(my.timer);my.dead=true;callbacks.onError({code:0,text:String(e&&e.message||e)},context,null,st);});
     }
     getCacheAge(){return null;}
     getResponseHeader(){return null;}
   };
+}
+/* Anfrage direkt über den Netzwerkteil von Chrome (am Handy vorbei an der Capacitor-Weiterleitung) */
+async function tvWebReq(url,bin,headers){
+  const f=window.CapacitorWebFetch||window.fetch;
+  const r=await f.call(window,url,{headers,mode:'cors',credentials:'omit',cache:'no-store'});
+  return{status:r.status,data:bin?await r.arrayBuffer():await r.text(),url:r.url};
 }
 /* Anfrage über die App (CapacitorHttp ohne Umschreiben der Adresse) */
 async function tvNativeReq(url,bin,headers){
@@ -2953,7 +2961,8 @@ function tvScrState(){
 async function tvPlay(ch,ui=0,mode){
   if(!ch)return;
   const my=++tvTry;tvCh=ch;tvUi=ui;window.tvAt=Date.now();
-  if(!ui&&!mode){TVLOG.length=0;tvT0=performance.now();}
+  if(!ui&&!mode){TVLOG.length=0;tvT0=performance.now();ch._tried=null;}
+  window.tvLogN=0;
   if(!ui&&!mode){tvLast=[ch.id,...tvLast.filter(x=>x!==ch.id)].slice(0,10);store.set('tvlast',tvLast);}
   if(S.playing)ctl('pause');                                   // Musik/Radio anhalten
   tvDetach();
@@ -2961,15 +2970,15 @@ async function tvPlay(ch,ui=0,mode){
   tvRender();tvOsd();
   const url=ch.urls[ui];
   const nat=!!tvV.canPlayType('application/vnd.apple.mpegurl');
-  tvMode=mode||((window.MediaSource||window.ManagedMediaSource)?'hls':'native');
+  tvMode=mode||((window.MediaSource||window.ManagedMediaSource)?(NATIVE?(store.get('tvModeOk','hlsw')==='hls'?'hls':'hlsw'):'hls'):'native');
   tvTimer=setTimeout(()=>{if(my===tvTry){tvLog('Zeit abgelaufen');tvFail(my);}},tvMode==='native'?20000:12000);
-  tvLog(ch.name+' · Adresse '+(ui+1)+'/'+ch.urls.length+' · '+({hls:NATIVE?'hls.js über App':'hls.js',hlsw:'hls.js über WebView',native:'eingebaut'}[tvMode])+'\n        '+url);
+  tvLog(ch.name+' · Adresse '+(ui+1)+'/'+ch.urls.length+' · '+({hls:NATIVE?'hls.js über App':'hls.js',hlsw:'hls.js über Chrome-Netz',native:'eingebaut'}[tvMode])+'\n        '+url);
   try{
     if(tvMode==='native'){tvV.src=url;}
     else{await tvLoadHls();   // hls = über die App laden, hlsw = über die WebView ladenif(my!==tvTry)return;
       if(!window.Hls||!Hls.isSupported())throw new Error('HLS');
       tvHls=new Hls({enableWorker:false,subtitleDisplay:false,capLevelToPlayerSize:true,maxBufferLength:20,liveSyncDurationCount:3,startLevel:-1,fragLoadingMaxRetry:4,manifestLoadingMaxRetry:3,levelLoadingMaxRetry:4,
-        ...(tvMode==='hls'&&(window.TV_REQ||NATIVE&&nativePlugin('CapacitorHttp'))?{loader:tvMakeLoader(window.TV_REQ||tvNativeReq)}:{})});
+        ...(window.TV_REQ?{loader:tvMakeLoader(window.TV_REQ)}:NATIVE?{loader:tvMakeLoader(tvMode==='hlsw'?tvWebReq:tvNativeReq)}:{})});
       tvHls.on(Hls.Events.MANIFEST_PARSED,(_,d)=>{tvLog('Liste: '+d.levels.map(l=>(l.height||'?')+'p '+Math.round((l.bitrate||0)/1000)+'k '+(l.videoCodec||'')+'/'+(l.audioCodec||'')).join(' | '));
         if(tvHls.audioTracks&&tvHls.audioTracks.length)tvLog('Tonspuren: '+tvHls.audioTracks.map(a=>(a.name||a.lang||'?')+(a.audioCodec?' '+a.audioCodec:'')).join(' | '));});
       tvHls.on(Hls.Events.LEVEL_SWITCHED,(_,d)=>{const l=tvHls.levels[d.level];tvLog('Qualität: '+(l?l.height+'p':d.level));});
@@ -2985,12 +2994,14 @@ async function tvPlay(ch,ui=0,mode){
 function tvFail(my){
   if(my!==tvTry||!tvCh)return;
   if(tvUi+1<tvCh.urls.length)return tvPlay(tvCh,tvUi+1,tvMode);
-  if(tvMode==='hls'&&NATIVE)return tvPlay(tvCh,0,'hlsw');
-  if((tvMode==='hls'||tvMode==='hlsw')&&tvV.canPlayType('application/vnd.apple.mpegurl'))return tvPlay(tvCh,0,'native');
+  const tried=tvCh._tried=(tvCh._tried||new Set()).add(tvMode);
+  if(NATIVE){for(const m of ['hlsw','hls'])if(!tried.has(m))return tvPlay(tvCh,0,m);}
+  if(!tried.has('native')&&tvV.canPlayType('application/vnd.apple.mpegurl'))return tvPlay(tvCh,0,'native');
+  tvCh._tried=null;
   tvTry++;tvDetach();const s=$('#tvScr');s.classList.remove('busy');s.classList.add('off');
   tvMsg(tvCh.name+' ist gerade nicht erreichbar');$('#tvMsg').insertAdjacentHTML('beforeend','<br><span class="dg" id="tvDg">Details</span>');tvScrState();
 }
-tvV.addEventListener('playing',()=>{tvLog('Bild läuft '+tvV.videoWidth+'x'+tvV.videoHeight);clearTimeout(tvTimer);$('#tvScr').classList.remove('busy');tvMsg('');tvScrState();});
+tvV.addEventListener('playing',()=>{if(tvCh)tvCh._tried=null;if(tvMode!=='native')store.set('tvModeOk',tvMode);tvLog('Bild läuft '+tvV.videoWidth+'x'+tvV.videoHeight);clearTimeout(tvTimer);$('#tvScr').classList.remove('busy');tvMsg('');tvScrState();});
 tvV.addEventListener('waiting',()=>$('#tvScr').classList.add('busy'));
 tvV.addEventListener('pause',tvScrState);
 tvV.addEventListener('error',()=>{tvLog('Video-Fehler '+(tvV.error?tvV.error.code+' '+(tvV.error.message||''):''));if(tvV.getAttribute('src'))tvFail(tvTry);});
