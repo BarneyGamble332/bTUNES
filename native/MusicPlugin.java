@@ -422,17 +422,17 @@ public class MusicPlugin extends Plugin {
     public void updateInstall(PluginCall call) {
         android.content.Context ctx = getContext();
         if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
-            Intent s = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.getPackageName()));
-            s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            android.content.Intent s = new android.content.Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.getPackageName()));
+            s.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(s);
             JSObject r = new JSObject(); r.put("needPermission", true); call.resolve(r); return;
         }
         try {
             java.io.File f = new java.io.File(ctx.getCacheDir(), "update.apk");
             android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
-            Intent i = new Intent(Intent.ACTION_VIEW);
+            android.content.Intent i = new android.content.Intent(android.content.Intent.ACTION_VIEW);
             i.setDataAndType(uri, "application/vnd.android.package-archive");
-            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            i.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(i);
             call.resolve();
         } catch (Exception e) { call.reject("Installer ließ sich nicht öffnen: " + e.getMessage()); }
