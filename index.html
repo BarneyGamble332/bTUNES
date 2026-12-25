@@ -3287,12 +3287,12 @@ function tvInit(){
    Zufällige Alben mit Cover stehen in einer Holzkiste. Wischen blättert sie durch:
    die vordere Platte kippt nach vorne weg, die nächste steht frei. Mit Schwung und Einrasten. */
 const crate={list:[],els:[],pos:0,vel:0,drag:null,raf:0,open:false,R:300,loadId:0};
-const CRATE_N=36, STEP_PX=90;    // Fingerweg pro Platte
+const CRATE_N=36, STEP_PX=120;   // Fingerweg pro Platte
 function crateSize(){const st=$('#cvStage');const R=Math.round(Math.min(window.innerWidth*0.8,(st?st.clientHeight:600)*0.55,400));crate.R=R;$('#crateOv').style.setProperty('--R',R+'px');}
 /* Zufällige Alben suchen, die ein Cover haben */
 async function crateFill(){
   const id=++crate.loadId;
-  const prev=crate.list||[];crate.list=[];crate.els=[];crate.pos=0;crate.vel=0;
+  const prev=crate.list||[];crate.list=[];crate.els=[];crate.pos=0;crate.vel=0;crate.snap=null;
   const box=$('#cvRecs');box.innerHTML='';
   // Zuerst Alben, die zuletzt nicht in der Kiste waren – erst wenn alle durch sind, geht es von vorn los
   let seenIds=new Set(store.get('crateseen',[]));
@@ -3354,18 +3354,23 @@ function crateInfo(){
 function crateLoop(){
   crate.raf=0;
   const n=crate.list.length;if(!n)return;
+  // Zeitschritt in 60-Hz-Bildern: auf 120-Hz-Handys läuft es so nicht doppelt so schnell
+  const now=performance.now(),k=Math.max(.25,Math.min(3,(now-(crate.lt||now-16.7))/16.67));crate.lt=now;
   if(!crate.drag){
-    const target=Math.round(Math.max(0,Math.min(n-1,crate.pos+crate.vel*6)));
-    if(Math.abs(crate.vel)>0.008){crate.pos+=crate.vel;crate.vel*=0.9;}
-    else{crate.vel=0;const diff=target-crate.pos;crate.pos+=diff*0.09;if(Math.abs(diff)<0.002)crate.pos=target;}
-    if(crate.pos<0){crate.pos+=(0-crate.pos)*0.25;crate.vel*=0.5;}
-    if(crate.pos>n-1){crate.pos+=(n-1-crate.pos)*0.25;crate.vel*=0.5;}
+    if(Math.abs(crate.vel)>0.022&&(crate.snap==null||Math.abs(crate.snap-crate.pos)>0.6)){          // ausrollen mit sanfter Reibung
+      crate.pos+=crate.vel*k;crate.vel*=Math.pow(0.935,k);}
+    else{                                               // weich wie mit einer Feder auf die nächste Platte einrasten
+      if(crate.snap==null)crate.snap=Math.round(Math.max(0,Math.min(n-1,crate.pos+crate.vel*10)));
+      const diff=crate.snap-crate.pos;crate.vel=(crate.vel+diff*0.015*k)*Math.pow(0.76,k);crate.pos+=crate.vel*k;
+      if(Math.abs(diff)<0.002&&Math.abs(crate.vel)<0.0008){crate.pos=crate.snap;crate.vel=0;crate.snap=null;}}
+    if(crate.pos<0){crate.pos+=(0-crate.pos)*0.2*k;crate.vel*=0.5;}
+    if(crate.pos>n-1){crate.pos+=(n-1-crate.pos)*0.2*k;crate.vel*=0.5;}
   }
   crateDraw();crateInfo();
-  const settled=!crate.drag&&crate.vel===0&&Math.abs(crate.pos-Math.round(crate.pos))<0.002;
+  const settled=!crate.drag&&crate.vel===0&&crate.snap==null&&Math.abs(crate.pos-Math.round(crate.pos))<0.002;
   if(!settled)crate.raf=requestAnimationFrame(crateLoop);
 }
-const crateKick=()=>{if(!crate.raf)crate.raf=requestAnimationFrame(crateLoop);};
+const crateKick=()=>{if(!crate.raf){crate.lt=performance.now()-16.7;crate.raf=requestAnimationFrame(crateLoop);}};
 function crateOpen(){
   if(!albums.length){toast('Noch keine Musik eingelesen');return;}
   const ov=$('#crateOv');crate.open=true;crateIdx=-1;
@@ -3423,7 +3428,7 @@ async function cratePlay(){
 (function crateWire(){
   const st=$('#cvStage');
   st.addEventListener('pointerdown',e=>{if(!crate.list.length||crate.anim)return;st.setPointerCapture(e.pointerId);
-    crate.drag={x:e.clientX,y:e.clientY,p0:crate.pos,t0:performance.now(),lastY:e.clientY,lastX:e.clientX,lastT:performance.now(),moved:0};crate.vel=0;crateKick();});
+    crate.drag={x:e.clientX,y:e.clientY,p0:crate.pos,t0:performance.now(),lastY:e.clientY,lastX:e.clientX,lastT:performance.now(),moved:0};crate.vel=0;crate.snap=null;crateKick();});
   st.addEventListener('pointermove',e=>{const d=crate.drag;if(!d)return;
     const dx=e.clientX-d.x,dy=e.clientY-d.y;d.moved=Math.max(d.moved,Math.abs(dx)+Math.abs(dy));
     const delta=Math.abs(dy)>=Math.abs(dx)?dy:-dx;     // runter oder nach links wischen = weiterblättern
@@ -3436,13 +3441,14 @@ async function cratePlay(){
   const up=e=>{const d=crate.drag;if(!d)return;crate.drag=null;
     if(d.moved<8&&performance.now()-d.t0<350){       // Tippen auf die vordere Platte = auflegen
       cratePlay();}
-    else crate.vel=Math.max(-0.28,Math.min(0.28,(d.v||0)*0.8));
+    else{crate.vel=Math.max(-0.16,Math.min(0.16,(d.v||0)*0.55));   // Ziel gleich festlegen: dort, wo der Schwung von selbst ausläuft
+      crate.snap=Math.round(Math.max(0,Math.min(crate.list.length-1,crate.pos+crate.vel/(1-0.935))));}
     crateKick();};
   st.addEventListener('pointerup',up);st.addEventListener('pointercancel',up);
-  st.addEventListener('wheel',e=>{e.preventDefault();crate.vel=Math.max(-0.28,Math.min(0.28,crate.vel+e.deltaY/2600));crateKick();},{passive:false});
+  st.addEventListener('wheel',e=>{e.preventDefault();crate.snap=null;crate.vel=Math.max(-0.16,Math.min(0.16,crate.vel+e.deltaY/3600));crateKick();},{passive:false});
   document.addEventListener('keydown',e=>{if(!crate.open)return;
-    if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.stopPropagation();crate.vel=0.16;crateKick();}
-    if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.stopPropagation();crate.vel=-0.16;crateKick();}
+    if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.stopPropagation();crate.vel=0;crate.snap=Math.min(crate.list.length-1,Math.round(crate.pos)+1);crateKick();}
+    if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.stopPropagation();crate.vel=0;crate.snap=Math.max(0,Math.round(crate.pos)-1);crateKick();}
     if(e.key==='Enter')cratePlay();},true);
   $('#cvClose').onclick=crateClose;
   $('#cvPlay').onclick=cratePlay;
