@@ -18,5 +18,8 @@ contextBridge.exposeInMainWorld('desktop', {
   asrPaths: () => ipcRenderer.invoke('asrPaths'),
   asrWasm: () => ipcRenderer.invoke('asrWasm'),
   onDl: cb => ipcRenderer.on('dl', (e, v) => cb(v)),
+  updCheck: () => ipcRenderer.invoke('updCheck'),
+  updInstall: u => ipcRenderer.invoke('updInstall', u),
+  onUpd: cb => ipcRenderer.on('updProgress', (e, v) => cb(v)),
   onScan: cb => ipcRenderer.on('scanProgress', (e, v) => cb(v)),
 });

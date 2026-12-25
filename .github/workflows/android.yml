@@ -78,6 +78,7 @@ jobs:
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.VIBRATE" />
               <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
               <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
               <uses-permission android:name="android.permission.READ_CALENDAR" />
               <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
@@ -179,4 +180,5 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/debug/app-debug.apk bTUNES.apk
           gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest bTUNES.apk --title "bTUNES (Android)" --notes "Neueste Android-App. Datei bTUNES.apk laden und installieren."
+          echo "{\"build\":${{ github.run_number }}}" > version.json
+          gh release create apk-latest bTUNES.apk version.json --title "bTUNES (Android)" --notes "Neueste Android-App. Datei bTUNES.apk laden und installieren."

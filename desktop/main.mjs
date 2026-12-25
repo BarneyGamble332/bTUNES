@@ -73,6 +73,41 @@ function epgHeaders() {
     cb({ requestHeaders: h });
   });
 }
+/* Selbst-Update der Linux-Version: neueste Ausgabe auf GitHub suchen und auf Wunsch installieren */
+const REL = 'https://api.github.com/repos/BarneyGamble332/btunes/releases/tags/linux-latest';
+const vnum = v => String(v).split('.').map(x => parseInt(x, 10) || 0);
+const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+ipcMain.handle('updCheck', async () => {
+  const r = await fetch(REL, { headers: { 'User-Agent': 'bTUNES', Accept: 'application/vnd.github+json' } });
+  if (!r.ok) throw new Error('GitHub antwortet nicht (' + r.status + ')');
+  const j = await r.json(), assets = j.assets || [];
+  const rpm = assets.find(a => /\.rpm$/.test(a.name)), img = assets.find(a => /\.AppImage$/.test(a.name));
+  const m = ((rpm || img || {}).name || '').match(/bTUNES-([\d.]+)\./);
+  const latest = m ? m[1] : null, current = app.getVersion();
+  return { current, latest, newer: !!latest && newer(latest, current), kind: process.env.APPIMAGE ? 'appimage' : 'rpm',
+    url: process.env.APPIMAGE ? (img && img.browser_download_url) : (rpm && rpm.browser_download_url) };
+});
+async function fetchTo(url, file, ev) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'bTUNES' } });
+  if (!r.ok) throw new Error('Download fehlgeschlagen (' + r.status + ')');
+  const total = +r.headers.get('content-length') || 0; let done = 0, last = 0;
+  const out = fs.createWriteStream(file);
+  for await (const chunk of r.body) { out.write(chunk); done += chunk.length; if (done - last > 1e6) { last = done; ev.sender.send('updProgress', { done, total }); } }
+  await new Promise(ok => out.end(ok));
+}
+ipcMain.handle('updInstall', async (ev, url) => {
+  if (process.env.APPIMAGE) {                       // AppImage: Datei ersetzen und neu starten
+    const tgt = process.env.APPIMAGE, tmp = tgt + '.neu';
+    await fetchTo(url, tmp, ev); fs.chmodSync(tmp, 0o755); fs.renameSync(tmp, tgt);
+    app.relaunch({ execPath: tgt }); app.exit(0); return { ok: true };
+  }
+  const tmp = path.join(app.getPath('temp'), 'bTUNES-update.rpm');   // rpm: über dnf, Linux fragt nach dem Passwort (pkexec)
+  await fetchTo(url, tmp, ev);
+  const { spawn } = await import('node:child_process');
+  const code = await new Promise(ok => { const p = spawn('pkexec', ['dnf', 'install', '-y', tmp], { stdio: 'ignore' }); p.on('error', () => ok(-1)); p.on('exit', ok); });
+  if (code !== 0) return { ok: false, cmd: 'sudo dnf install ' + tmp };
+  app.relaunch(); app.exit(0); return { ok: true };
+});
 app.whenReady().then(() => { allowCors(); epgHeaders(); createWindow(); });
 app.on('window-all-closed', () => app.quit());
 

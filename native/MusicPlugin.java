@@ -386,6 +386,58 @@ public class MusicPlugin extends Plugin {
         } catch (Exception e) { call.reject("Speichern fehlgeschlagen: " + e.getMessage()); }
     }
 
+    /* Selbst-Update: neue APK herunterladen und den Android-Installer öffnen (der fragt den Nutzer) */
+    @PluginMethod
+    public void updateDownload(PluginCall call) {
+        String url = call.getString("url");
+        if (url == null) { call.reject("Keine Adresse"); return; }
+        new Thread(() -> {
+            java.net.HttpURLConnection c = null;
+            try {
+                java.io.File out = new java.io.File(getContext().getCacheDir(), "update.apk");
+                String u = url;
+                for (int hop = 0; hop < 6; hop++) {                       // Weiterleitungen von GitHub folgen
+                    c = (java.net.HttpURLConnection) new java.net.URL(u).openConnection();
+                    c.setInstanceFollowRedirects(false); c.setConnectTimeout(20000); c.setReadTimeout(30000);
+                    int code = c.getResponseCode();
+                    if (code >= 300 && code < 400) { u = new java.net.URL(new java.net.URL(u), c.getHeaderField("Location")).toString(); c.disconnect(); continue; }
+                    if (code != 200) throw new Exception("HTTP " + code);
+                    break;
+                }
+                long total = c.getContentLengthLong(), done = 0, lastSent = 0;
+                try (java.io.InputStream in = c.getInputStream(); java.io.FileOutputStream fo = new java.io.FileOutputStream(out)) {
+                    byte[] buf = new byte[65536]; int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fo.write(buf, 0, n); done += n;
+                        if (done - lastSent > 400000) { lastSent = done; JSObject ev = new JSObject(); ev.put("done", done); ev.put("total", total); notifyListeners("updProgress", ev); }
+                    }
+                }
+                JSObject r = new JSObject(); r.put("path", out.getAbsolutePath()); r.put("size", done); call.resolve(r);
+            } catch (Exception e) { call.reject("Download fehlgeschlagen: " + e.getMessage()); }
+            finally { if (c != null) c.disconnect(); }
+        }).start();
+    }
+
+    @PluginMethod
+    public void updateInstall(PluginCall call) {
+        android.content.Context ctx = getContext();
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            Intent s = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, android.net.Uri.parse("package:" + ctx.getPackageName()));
+            s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(s);
+            JSObject r = new JSObject(); r.put("needPermission", true); call.resolve(r); return;
+        }
+        try {
+            java.io.File f = new java.io.File(ctx.getCacheDir(), "update.apk");
+            android.net.Uri uri = androidx.core.content.FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", f);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            call.resolve();
+        } catch (Exception e) { call.reject("Installer ließ sich nicht öffnen: " + e.getMessage()); }
+    }
+
     /* Lichtorgel: wertet die laufende Musik aus (Android-Visualizer auf der Audio-Sitzung des Players).
        Es wird nichts aufgenommen, Android verlangt dafür trotzdem die Mikrofon-Freigabe. */
     private android.media.audiofx.Visualizer viz;
