@@ -101,11 +101,11 @@ ipcMain.handle('updInstall', async (ev, url) => {
     await fetchTo(url, tmp, ev); fs.chmodSync(tmp, 0o755); fs.renameSync(tmp, tgt);
     app.relaunch({ execPath: tgt }); app.exit(0); return { ok: true };
   }
-  const tmp = path.join(app.getPath('temp'), 'bTUNES-update.rpm');   // rpm: über dnf, Linux fragt nach dem Passwort (pkexec)
+  const tmp = path.join(app.getPath('temp'), 'bTUNES-update.rpm');   // rpm: direkt mit rpm (ohne Fedora-Paketquellen), Linux fragt nach dem Passwort (pkexec)
   await fetchTo(url, tmp, ev);
   const { spawn } = await import('node:child_process');
-  const code = await new Promise(ok => { const p = spawn('pkexec', ['dnf', 'install', '-y', tmp], { stdio: 'ignore' }); p.on('error', () => ok(-1)); p.on('exit', ok); });
-  if (code !== 0) return { ok: false, cmd: 'sudo dnf install ' + tmp };
+  const code = await new Promise(ok => { const p = spawn('pkexec', ['rpm', '-U', '--replacepkgs', tmp], { stdio: 'ignore' }); p.on('error', () => ok(-1)); p.on('exit', ok); });
+  if (code !== 0) return { ok: false, cmd: 'sudo rpm -Uvh ' + tmp };
   app.relaunch(); app.exit(0); return { ok: true };
 });
 app.whenReady().then(() => { allowCors(); epgHeaders(); createWindow(); });
