@@ -4664,6 +4664,38 @@ const KC={aim:[0,0,0,0],spark:[],fx:null,fy:null,flash:0,mv:null,g:null};
 /* ---------- Tanzendes Wiesel im Kino-Modus (in Blender gebaut, mit three.js gezeigt) ---------- */
 const DN={on:store.get('kinoWiesel',true),ready:false,loading:null,yaw:0,yawV:0,act:null,acts:{},onsets:[],lastOn:0,bpm:120,beatN:0,prevBeat:0,lights:[]};
 function loScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error('Datei fehlt: '+src));document.head.appendChild(s);});}
+/* Fell: viele hauchdünne Schichten über der Haut, jede zeigt nur die Haarspitzen („Shell Fur“).
+   Haarlänge (_flen) und Strichrichtung (_fur) kommen Punkt für Punkt aus Blender. */
+const DN_FUR=`
+  float fh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+  float fn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+    return mix(mix(mix(fh(i),fh(i+vec3(1,0,0)),f.x),mix(fh(i+vec3(0,1,0)),fh(i+vec3(1,1,0)),f.x),f.y),mix(mix(fh(i+vec3(0,0,1)),fh(i+vec3(1,0,1)),f.x),mix(fh(i+vec3(0,1,1)),fh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+function dnFur(mesh,layers){
+  const src=mesh.geometry,g=new THREE.InstancedBufferGeometry();g.index=src.index;for(const k in src.attributes)g.setAttribute(k,src.attributes[k]);
+  const sh=new Float32Array(layers);for(let i=0;i<layers;i++)sh[i]=i/(layers-1);
+  g.setAttribute('aSh',new THREE.InstancedBufferAttribute(sh,1));g.instanceCount=layers;
+  const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0});
+  const u=DN.furU={uT:{value:0},uSw:{value:new THREE.Vector3()}};
+  m.onBeforeCompile=q=>{Object.assign(q.uniforms,u);
+    q.vertexShader=q.vertexShader.replace('#include <common>',`#include <common>
+      attribute float aSh;attribute float _flen;attribute vec3 _fur;varying float vSh;varying float vLen;varying vec3 vP;varying vec3 vC;uniform vec3 uSw;`)
+      .replace('#include <begin_vertex>',`vec3 transformed=position;vSh=aSh;vLen=_flen;vP=position;vC=_fur;
+      vec3 fd=normalize(normalize(normal)+_fur*(.35+1.5*aSh)+uSw*aSh);transformed+=fd*_flen*aSh;`);
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSh;varying float vLen;varying vec3 vP;varying vec3 vC;'+DN_FUR)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+      // Strähnen laufen in Strichrichtung: am Rumpf senkrecht, am Kopf nach hinten, sonst quer gemischt
+      vec3 ac=abs(vC)+1e-3;ac/=max(ac.x,max(ac.y,ac.z));vec3 fq=mix(vec3(430.),vec3(105.),smoothstep(.45,.95,ac));
+      float cl=fn(vP*(fq*.24)),st=fn(vP*fq),st2=fn(vP*fq*1.9+9.);
+      float hair=clamp((st*.62+st2*.38-.5)*1.7+.5,0.,1.)*.78+cl*.30;  // Haarlänge je Büschel und je Haar
+      if(vSh>0.){if(vLen<.0009)discard;
+        if(hair*1.02-.05<vSh*.92)discard;}
+      float tone=.78+.34*cl+.42*(st-.5)+.22*(st2-.5);
+      diffuseColor.rgb*=mix(mix(.42,1.,smoothstep(0.,.75,vSh)),1.,step(vLen,.0016))*tone;   // Haaransatz dunkler, Spitzen heller`)
+      .replace('#include <output_fragment>',`float rim=pow(1.-saturate(dot(normalize(vNormal),normalize(vViewPosition))),3.);
+      outgoingLight+=diffuseColor.rgb*rim*.45*vSh;outgoingLight=1.-exp(-outgoingLight*1.12);gl_FragColor=vec4(outgoingLight,1.);`);};
+  DN.furG=g;const f=new THREE.SkinnedMesh(g,m);f.bind(mesh.skeleton,mesh.bindMatrix);f.frustumCulled=false;
+  mesh.parent.add(f);f.position.copy(mesh.position);f.quaternion.copy(mesh.quaternion);f.scale.copy(mesh.scale);mesh.visible=false;return f;
+}
 async function dnInit(){
   if(DN.ready||DN.loading)return DN.loading;
   DN.loading=(async()=>{
@@ -4679,7 +4711,8 @@ async function dnInit(){
     for(let i=0;i<3;i++){const l=new THREE.PointLight(0xffffff,0,0,1.2);scene.add(l);DN.lights.push(l);}
     const bin=atob(window.WIESEL_GLB),buf=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)buf[i]=bin.charCodeAt(i);
     const gl=await new Promise((ok,no)=>new THREE.GLTFLoader().parse(buf.buffer,'',ok,no));
-    const fig=gl.scene;fig.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material)o.material.roughness=.75;}});
+    const fig=gl.scene;let pelz=null;fig.traverse(o=>{if(o.isMesh){o.frustumCulled=false;if(o.material&&o.material.name==='Fell')pelz=o;}});
+    if(pelz)try{dnFur(pelz,NATIVE?14:26);}catch(e){pelz.visible=true;}
     const holder=new THREE.Group();holder.add(fig);scene.add(holder);
     // weicher Schatten unter den Füßen
     const sh=new THREE.Mesh(new THREE.CircleGeometry(.16,24),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.45,depthWrite:false}));
@@ -4722,8 +4755,8 @@ function dnBeat(now){
   return true;
 }
 /* Tanzschritte je nach Musik; einmal pro Lied ein Spezial-Move */
-const DN_MOVES={ruhig:['wippen','huefte','gitarre','wippen'],mittel:['huefte','zeigen','roboter','sprinkler','lasso','klatschen','gitarre'],laut:['huepfen','drehen','klatschen','gitarre','lasso','roboter']};
-const DN_SPECIAL={trucker:'🚚 TRUCKER!',propeller:'🌀 PROPELLER!'};
+const DN_MOVES={ruhig:['wippen','welle','moonwalk','wippen'],mittel:['twist','moonwalk','charleston','floss','zeigen','roboter','welle','gitarre'],laut:['huepfen','running','gitarre','twist','drehen','floss','charleston']};
+const DN_SPECIAL={trucker:'🚚 TRUCKER!',salto:'🤸 SALTO!',wieseltanz:'🌪️ WIESELTANZ!'};
 function dnPick(){
   if(DN.special||DN.ctrl)return;
   const vol=(LO.b+LO.lm+LO.hm+LO.t)/4;
@@ -4733,7 +4766,7 @@ function dnPick(){
 }
 function dnSpecialCheck(){
   const t=curTrack();if(!t||!S.playing||DN.busy||DN.special||DN.ctrl)return;
-  if(DN.spTrack!==t.id){DN.spTrack=t.id;DN.spDone=false;let h=0;for(const c of String(t.id))h=(h*31+c.charCodeAt(0))>>>0;DN.spName=h%3===2?'propeller':'trucker';}
+  if(DN.spTrack!==t.id){DN.spTrack=t.id;DN.spDone=false;let h=0;for(const c of String(t.id))h=(h*31+c.charCodeAt(0))>>>0;DN.spName=['trucker','salto','wieseltanz'][h%3];}
   if(DN.spDone)return;
   const dur=S.dur||t.dur||0;if(!dur)return;let pos=S.pos||0;pos+=Date.now()-lastPosAt;const f=pos/dur;
   const vol=(LO.b+LO.lm+LO.hm+LO.t)/4;
@@ -4746,7 +4779,7 @@ function dnDraw(t){
   if(!DN.ready)return;DN.holder.visible=DN.on;
   const W=innerWidth,H=innerHeight,floorY=H*.76,cs=Math.min(H*.4,W*.42),land=W>H*1.1;
   if(DN.r.domElement.width!==Math.round(W*DN.r.getPixelRatio()))dnSize();
-  const now=performance.now(),dt=Math.min(.05,(now-(DN.last||now))/1000);DN.last=now;
+  const now=performance.now(),dt=Math.min(.05,(now-(DN.last||now))/1000);DN.last=now;if(DN.on)dnFurPace(dt);
   // Größe und Platz auf der Bühne: quer rechts neben dem Cover, hochkant vorne in der Mitte
   const hpx=land?H*.42:H*.3,x=land?W/2+cs*.5+hpx*.45:W/2,y=H-(floorY+(H-floorY)*.06);
   const sc2=hpx/0.95;DN.sc=sc2;DN.home={x,y};
@@ -4755,7 +4788,8 @@ function dnDraw(t){
   DN.manX=DN.manX||0;
   if(DN.ctrl&&DN.walkDir&&!DN.seq){DN.manX=Math.max(-.42,Math.min(.42,DN.manX+DN.walkDir*dt*.55));DN.walkT=(DN.walkT||0)+dt;hop=Math.abs(Math.sin(DN.walkT*9))*.03;turn=DN.walkDir*.9;}
   else if(!DN.ctrl||DN.seq)DN.manX*=.9;
-  if(DN.seq){const q=DN.seq,e=now-q.t0,tgt=q.dir*.5,ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
+  if(DN.seq){const q=DN.seq,e=now-q.t0;if(e>=1200&&!q.hit){q.hit=1;dnHitBtn(q.dir);}   // bei Rucklern nicht überspringen
+    const tgt=q.dir*.5,ease=p=>p<.5?2*p*p:1-Math.pow(-2*p+2,2)/2;
     if(e<520){const p=e/520;offX=tgt*ease(p);hop=Math.abs(Math.sin(p*Math.PI*2))*.05;turn=q.dir*.7*Math.sin(p*Math.PI);if(!q.w){q.w=1;dnPlay('huepfen',.2);}}
     else if(e<1200){offX=tgt;if(!q.p){q.p=1;dnPlay('druecken',.15,true);}
       if(e>930&&!q.hit){q.hit=1;dnHitBtn(q.dir);}}
@@ -4791,20 +4825,25 @@ function dnHitTest(cx,cy){
   return 0;
 }
 /* Wiesel-Steuerung: selbst Tanzschritte wählen und mit ◀ ▶ über die Bühne laufen */
-const DN_CTRL=[['wippen','🙂','Wippen'],['huefte','💃','Hüfte'],['zeigen','☝️','Disco'],['drehen','🔄','Drehen'],['huepfen','⬆️','Hüpfen'],
-  ['roboter','🤖','Roboter'],['sprinkler','💦','Sprenger'],['klatschen','👏','Klatschen'],['lasso','🤠','Lasso'],['gitarre','🎸','Gitarre'],
-  ['trucker','🚚','Trucker',1],['propeller','🌀','Propeller',1]];
+const DN_CTRL=[['wippen','🙂','Groove','1'],['twist','🌀','Twist','2'],['moonwalk','🌙','Moonwalk','3'],['running','🏃','Running','4'],['charleston','🎩','Charleston','5'],
+  ['floss','🦷','Floss','6'],['zeigen','🕺','Disco','7'],['welle','🌊','Welle','8'],['gitarre','🎸','Gitarre','9'],['roboter','🤖','Roboter','0'],['huepfen','🙌','Party','H'],['drehen','🔄','Pirouette','K'],
+  ['trucker','🚚','Trucker','T'],['salto','🤸','Salto','S'],['wieseltanz','🌪️','Wieseltanz','W']];
 function dnCtrlUI(){
-  const key=i=>NATIVE?'':i<9?String(i+1):i===9?'0':i===10?'T':'P';
-  $('#kinoMoves').innerHTML=DN_CTRL.map(([n,e,l,sp],i)=>`<button data-mv="${n}" class="${sp?'sp':''}${DN.actName===n?' on':''}"><b>${e}</b>${l}${key(i)?`<small>${key(i)}</small>`:''}</button>`).join('');
+  $('#kinoMoves').innerHTML=DN_CTRL.map(([n,e,l,k])=>`<button data-mv="${n}" class="${DN_SPECIAL[n]?'sp':''}${DN.actName===n?' on':''}"><b>${e}</b>${l}${NATIVE?'':`<small>${k}</small>`}</button>`).join('');
 }
 function dnCtrl(on){DN.ctrl=on;$('#kino').classList.toggle('ctrl',on);if(on){dnInit();dnCtrlUI();}else{DN.walkDir=0;DN.special=false;dnPick();}}
 function dnMove(n){
-  if(!DN.ready||DN.busy)return;const sp=n==='trucker'||n==='propeller';
+  if(!DN.ready||DN.busy)return;const sp=!!DN_SPECIAL[n];
   if(sp){DN.special=true;dnPlay(n,.25,true);KC.banner={text:DN_SPECIAL[n],t0:performance.now()};
     const a=DN.acts[n];const end=e=>{if(e.action===a){DN.mixer.removeEventListener('finished',end);DN.special=false;dnPlay(DN.lastMv||'wippen',.3);dnCtrlUI();}};DN.mixer.addEventListener('finished',end);}
   else{DN.special=false;DN.lastMv=n;dnPlay(n,.25);}
   document.querySelectorAll('#kinoMoves button').forEach(b=>b.classList.toggle('on',b.dataset.mv===n));
+}
+/* Ruckelt es, bekommt das Fell weniger Schichten (bis hinunter zu 6) */
+function dnFurPace(dt){
+  const g=DN.furG;if(!g||!dt)return;DN.fN=(DN.fN||0)+1;DN.fT=(DN.fT||0)+dt;if(DN.fN<45)return;
+  const avg=DN.fT/DN.fN;DN.fN=DN.fT=0;if(avg<.027||g.instanceCount<=6)return;
+  const n=Math.max(6,Math.round(g.instanceCount*.7)),a=g.attributes.aSh;for(let i=0;i<n;i++)a.array[i]=i/(n-1);a.needsUpdate=true;g.instanceCount=n;
 }
 function dnToggle(){DN.on=!DN.on;store.set('kinoWiesel',DN.on);$('#kinoD').textContent=DN.on?'Wiesel aus':'Wiesel an';
   dnInit();}
@@ -4942,8 +4981,8 @@ function loKinoDraw(t){
     const go=e=>{e.preventDefault();DN.walkDir=+b.dataset.walk;b.classList.add('dn');},stop=()=>{DN.walkDir=0;b.classList.remove('dn');};
     b.addEventListener('pointerdown',go);b.addEventListener('pointerup',stop);b.addEventListener('pointerleave',stop);b.addEventListener('pointercancel',stop);});
   document.addEventListener('keydown',e=>{if(!LO.kino||!DN.ctrl)return;
-    const k=e.key.toLowerCase(),i='1234567890'.indexOf(k);
-    if(i>=0&&!e.repeat)dnMove(DN_CTRL[i][0]);else if(k==='t'&&!e.repeat)dnMove('trucker');else if(k==='p'&&!e.repeat)dnMove('propeller');
+    const k=e.key.toLowerCase(),mv=DN_CTRL.find(m=>m[3].toLowerCase()===k);if(e.ctrlKey||e.metaKey||e.altKey)return;
+    if(mv){if(!e.repeat)dnMove(mv[0]);}
     else if(k==='a')DN.walkDir=-1;else if(k==='d')DN.walkDir=1;else return;e.preventDefault();});
   document.addEventListener('keyup',e=>{if(/^[ad]$/i.test(e.key))DN.walkDir=0;});
   document.addEventListener('keydown',e=>{if(!LO.kino)return;if(e.key==='ArrowRight'){dnPress(1);e.preventDefault();}else if(e.key==='ArrowLeft'){dnPress(-1);e.preventDefault();}});$('#kinoD').onclick=dnToggle;
