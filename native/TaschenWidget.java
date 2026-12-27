@@ -12,7 +12,6 @@ import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
-import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.net.Uri;
@@ -20,7 +19,7 @@ import android.os.Build;
 import android.view.View;
 import android.widget.RemoteViews;
 
-/* Zweites Startbildschirm-Widget im Look des Taschen-Players:
+/* Zweites Startbildschirm-Widget im Look des Festplatten-Players:
    orangefarbenes Gehäuse, Bernstein-Display mit Cover und Titel, Drehrad zum Antippen.
    In groß zusätzlich ein Cover-Stapel zum Durchwischen – Antippen spielt das Album. */
 public class TaschenWidget extends AppWidgetProvider {
@@ -167,7 +166,7 @@ public class TaschenWidget extends AppWidgetProvider {
         p.setStrokeWidth(2.2f);
         for (int i = 0; i < 90; i++) {
             double a = i * Math.PI * 2 / 90;
-            p.setColor(i % 2 == 0 ? 0xFF3C3C3C : 0xFF232323);
+            p.setColor(i % 2 == 0 ? 0xFF59616A : 0xFF23282D);
             float co = (float) Math.cos(a), si = (float) Math.sin(a);
             cv.drawLine(c + co * r * 0.42f, c + si * r * 0.42f, c + co * (r - 6), c + si * (r - 6), p);
         }
@@ -177,17 +176,30 @@ public class TaschenWidget extends AppWidgetProvider {
         // Mitte
         p.setColor(0xAA000000);
         cv.drawCircle(c, c + 2, r * 0.36f, p);
+        // Festplatte unter Glas: silberne Scheibe mit Lichtstreifen, Nabe und Lesearm
+        float q = r * 0.36f;
         Paint mid = new Paint(Paint.ANTI_ALIAS_FLAG);
-        mid.setShader(new RadialGradient(c - r * 0.12f, c - r * 0.14f, r * 0.42f, 0xFF6C6C6C, 0xFF262626, Shader.TileMode.CLAMP));
-        cv.drawCircle(c, c, r * 0.34f, mid);
+        mid.setShader(new android.graphics.SweepGradient(c, c, new int[]{0xFFAEB7BF, 0xFFF4F7F8, 0xFF8B949C, 0xFFC3CAD0, 0xFFAEB7BF, 0xFFF4F7F8, 0xFF8B949C, 0xFFC3CAD0, 0xFFAEB7BF}, null));
+        cv.drawCircle(c, c, q, mid);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(3f);
+        p.setColor(0xFF14171A);
+        cv.drawCircle(c, c, q, p);
+        p.setStrokeWidth(5f);
+        p.setColor(0xFF59616A);
+        cv.drawLine(c + q * 0.62f, c + q * 0.62f, c - q * 0.42f, c + q * 0.3f, p);
+        p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF3B424A);
+        cv.drawCircle(c, c, q * 0.24f, p);
+        p.setColor(0xFFFF8A3A);
+        cv.drawCircle(c, c, q * 0.09f, p);
         // Beschriftung
-        int lab = 0xFFC9C9C9;
+        int lab = 0xFFE9EEF1;
         Paint t = new Paint(Paint.ANTI_ALIAS_FLAG);
         t.setColor(lab);
         t.setTypeface(Typeface.create(Typeface.DEFAULT, Typeface.BOLD));
         t.setTextAlign(Paint.Align.CENTER);
         t.setTextSize(s * 0.075f);
-        cv.drawText("OK", c, c + s * 0.027f, t);
         t.setTextSize(s * 0.062f);
         cv.drawText("MENÜ", c, c - r * 0.68f + s * 0.022f, t);
         Paint f = new Paint(Paint.ANTI_ALIAS_FLAG);
