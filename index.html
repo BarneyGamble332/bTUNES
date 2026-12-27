@@ -703,42 +703,47 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .tpbtns button:active{background:#1d0c03}
 /* ---------- Kassettenradio (dritte Ansicht im Platten-Reiter) ---------- */
 #main.kbmode .deckwrap,#main.kbmode .ctl{display:none}
-.kbwrap{flex:none;position:relative;width:min(100%,480px);margin:16px auto 6px}
-.kb{position:absolute;left:0;top:0;width:380px;height:272px;transform-origin:0 0}
-.kb .handle{position:absolute;left:64px;right:64px;top:0;height:40px;border:9px solid #b9bcc1;border-bottom:0;border-radius:20px 20px 0 0;box-shadow:inset 0 2px 0 #fff8,0 -1px 0 #555}
-.kb .keys{position:absolute;left:112px;top:28px;width:156px;height:30px}
-.kb .key{position:absolute;top:0;width:22px;height:30px;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#9ea2a8,#e9ebee 40%,#b8bcc1);box-shadow:inset 0 1px 0 #fff;
-  display:flex;justify-content:center;padding-top:3px;font:800 9px system-ui;color:#333;cursor:pointer;transition:transform .07s}
-.kb .key.dn{transform:translateY(12px)}
-.kb .key.play{background:linear-gradient(90deg,#b23a28,#f0705a 40%,#c4442f);color:#fff}
-.kb .key::before{content:"";position:absolute;inset:-8px -2px -4px}
-.kb .body{position:absolute;left:0;right:0;top:46px;bottom:0;border-radius:20px;background:linear-gradient(180deg,#2c2d31,#18191c 60%,#101113);
-  box-shadow:inset 0 2px 0 #ffffff26,inset 0 0 0 3px #3a3c41,0 22px 40px #000c}
-.kb .spk{position:absolute;top:118px;width:80px;height:80px;border-radius:50%;
-  background:radial-gradient(circle,#0000 0 1.4px,#0b0b0c 1.6px) 0 0/6px 6px,radial-gradient(circle,#3a3b40,#1a1b1e);box-shadow:0 0 0 5px #b9bcc1,0 0 0 7px #4a4c51,inset 0 4px 10px #000}
-.kb .spk i{position:absolute;inset:26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#55575d,#1d1e21);box-shadow:0 0 0 4px #2a2b2f}
-.kb .spk.l{left:9px}.kb .spk.r{right:9px}
-.kb .dial{position:absolute;left:120px;right:120px;top:60px;height:18px;border-radius:4px;box-shadow:inset 0 0 0 2px #0a0a0b;overflow:hidden;
-  background:repeating-linear-gradient(90deg,#0000 0 9px,#5b4a2a 9px 10px),linear-gradient(180deg,#e9d8a8,#c9b47a)}
-.kb .dial b{position:absolute;top:2px;bottom:2px;left:40%;width:2px;background:#d42a1a;transition:left .6s}
-.kb .bay{position:absolute;left:95px;top:86px;width:190px;height:142px;border-radius:7px;background:#0a0a0b;box-shadow:inset 0 3px 8px #000}
-.kb .door{position:absolute;left:95px;top:86px;width:190px;height:142px;border-radius:7px;background:linear-gradient(180deg,#3d3f44,#26272b);box-shadow:inset 0 0 0 2px #55575d;
-  transform-origin:50% 100%;transition:transform .32s cubic-bezier(.3,1.4,.5,1),filter .32s}
-.kb .door.open{transform:translateY(16px) scaleY(.9);filter:brightness(.82)}
-.kb .slot{position:absolute;left:8px;top:8px;width:174px}
-.kb .glass{position:absolute;inset:5px 5px 17px;border-radius:5px;pointer-events:none;background:linear-gradient(160deg,#ffffff1c,#0000 45%),#0003}
-.kb .lip{position:absolute;left:0;right:0;bottom:0;height:14px;border-radius:0 0 7px 7px;background:#4a4c51}
-.kb .empty{position:absolute;left:8px;right:8px;top:36px;text-align:center;color:#8d9096;font:600 11px system-ui;line-height:1.4}
-.kb .leds{position:absolute;left:95px;top:238px;width:190px;display:flex;gap:3px;justify-content:center}
-.kb .leds i{width:10px;height:6px;border-radius:1px;background:#183a1c}
-.kb .leds i.on{background:#5dff6a;box-shadow:0 0 5px #5dff6a}
-.kb .leds i.o{background:#3a1a12}.kb .leds i.o.on{background:#ff6a3a;box-shadow:0 0 5px #ff6a3a}
-.kb .lbl{position:absolute;left:0;right:0;bottom:8px;text-align:center;font:800 italic 9px system-ui;letter-spacing:.3em;color:#8d9096}
+.kbwrap{flex:none;position:relative;width:min(100%,520px);margin:18px auto 8px}
+.kb{position:absolute;left:0;top:0;width:380px;height:282px;transform-origin:0 0;user-select:none;-webkit-user-select:none}
+.kb>*,.kb .key,.kb .door>*{position:absolute}
+.kb .dev{left:0;top:0;width:380px;height:282px;overflow:visible}
+#kbKeys{position:static}
+.kb .door{left:30px;top:22px;width:216px;height:150px;transform-origin:50% 100%;transform:perspective(800px) rotateX(0deg);transition:transform .34s cubic-bezier(.3,1.2,.5,1)}
+.kb .door.open{transform:perspective(800px) rotateX(-30deg)}
+.kb .slot{left:10px;top:12px;width:196px;height:125px}
+.kb .glass{inset:0;border-radius:7px;pointer-events:none;box-shadow:inset 0 0 0 7px #2b2d30,inset 0 0 0 8px #75797e,0 0 0 1px #000,0 2px 4px #0007;background:linear-gradient(118deg,#ffffff48 0 13%,#fff0 14% 42%,#ffffff1c 43% 53%,#fff0 54%)}
+.kb .lip{left:0;right:0;bottom:-1px;height:13px;border-radius:0 0 7px 7px;background:linear-gradient(#d9dadb,#8f9296);font:800 8px/13px system-ui;letter-spacing:.12em;text-align:center;color:#22252a;pointer-events:none}
+.kb .empty{position:absolute;left:0;right:0;top:36px;text-align:center;color:#cfc8bd;font:600 12px system-ui;line-height:1.4}
+.kbglow{left:28px;top:20px;width:220px;height:154px;border-radius:9px;pointer-events:none;box-shadow:0 0 0 2px var(--c,#ffb02e),0 0 20px 5px var(--c,#ffb02e);opacity:0}
+.kb .key{top:192px;width:45px;height:42px;border:0;padding:0;border-radius:4px;cursor:pointer;display:grid;place-items:center;color:#26292d;background:linear-gradient(#fdfdfc,#c9cbcd 60%,#8c9094);box-shadow:0 4px 0 #55595e,0 6px 5px #0008,inset 0 1px 0 #fff;transition:transform .07s,box-shadow .07s}
+.kb .key svg{width:13px;height:13px;fill:currentColor}
+.kb .key.dn{transform:translateY(4px);box-shadow:0 0 0 #55595e,0 1px 2px #0008,inset 0 2px 4px #0005}
+.kb .key.sm{top:246px;height:17px;width:74px;border-radius:3px;font:800 7.5px system-ui;letter-spacing:.06em;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 2px 0 #55595e,0 3px 3px #0006,inset 0 1px 0 #fff}
+.kb .key.sm::before{content:"";position:absolute;inset:-5px -3px}
+.kb .key.sm.dn{transform:translateY(2px)}
+.kb .key.sm i{width:6px;height:6px;border-radius:50%;background:#5a1a12;box-shadow:inset 0 1px 1px #0008}
+.kb .key.sm.an i{background:#ff4a2a;box-shadow:0 0 6px #ff4a2a}
+.kbvu{left:259px;width:96px;height:60px;border-radius:3px;overflow:hidden;pointer-events:none}
+.kbvu u{position:absolute;inset:0;background:radial-gradient(circle at 50% 100%,var(--c,#ffb02e),#0000 85%);mix-blend-mode:multiply;opacity:0}
+.kbvu b{position:absolute;left:47px;top:10px;width:2px;height:46px;transform-origin:1px 46px;transform:rotate(-46deg);background:#b3170b;border-radius:1px;will-change:transform}
+.kbvu::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:linear-gradient(#2b2b2d,#111)}
+.kbcnt{left:260px;top:164px;display:flex;gap:1px;background:#0a0a0a;border-radius:3px;padding:2px;box-shadow:0 1px 0 #fff9}
+.kbcnt i{width:12px;height:17px;overflow:hidden;background:linear-gradient(#000,#3c3c3c 45%,#3c3c3c 55%,#000);position:relative;font:700 13px/17px ui-monospace,"Roboto Mono",monospace;text-align:center;color:#fff;font-style:normal}
+.kbcnt i:last-child{background:linear-gradient(#777,#fff 45%,#fff 55%,#777);color:#111}
+.kbcnt b{position:absolute;left:0;right:0;top:0;white-space:pre;font-weight:700}
+.kb .kdsw{left:266px;top:196px;width:38px;height:50px;border:0;padding:0;background:none;cursor:pointer}
+.kb .kdsw::before{content:"";position:absolute;left:10px;top:22px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#f4f4f4,#8b8e91 55%,#4a4d50);box-shadow:0 1px 3px #0008}
+.kb .kdsw::after{content:"";position:absolute;left:16px;top:5px;width:6px;height:28px;border-radius:3px;background:linear-gradient(90deg,#9a9da0,#fff 45%,#9a9da0);transform-origin:3px 26px;transform:rotate(-24deg);transition:transform .13s;box-shadow:0 1px 2px #0007}
+.kb .kdsw.lit::after{transform:rotate(24deg)}
+.kb .kdsw i{position:absolute;left:32px;top:28px;width:6px;height:6px;border-radius:50%;background:#5a1a12}
+.kb .kdsw.lit i{background:#ff4a2a;box-shadow:0 0 6px #ff4a2a}
+.kb .lokino{left:316px;top:206px;width:36px;height:34px;border-radius:5px;background:linear-gradient(#3a3c3f,#1a1b1d);color:#ffcf7a;box-shadow:0 0 0 1.5px #0c0c0d,0 3px 3px #0006,inset 0 1px 0 #ffffff40}
 .kcas{position:absolute;left:0;top:0;width:100%;will-change:transform}
-.kcas svg{display:block;width:100%;height:auto;filter:drop-shadow(0 5px 8px #0008)}
-.khub{position:absolute;width:9%;aspect-ratio:1;top:37.1%;will-change:transform}
-.khub.l{left:24.17%}.khub.r{left:66.83%}
-.khub svg{display:block;width:100%;height:100%}
+.kcas svg{display:block;width:100%;height:auto;filter:drop-shadow(0 4px 6px #0008)}
+.khub{position:absolute;width:11.33%;aspect-ratio:1;top:35.08%;will-change:transform}
+.khub.l{left:26%}.khub.r{left:62.67%}
+.khub svg{display:block;width:100%;height:100%;filter:none}
+.pc .khub svg{filter:none}
 /* ---------- Tragbarer CD-Spieler (vierte Ansicht im Platten-Reiter) ---------- */
 #main.cbmode .deckwrap,#main.cbmode .ctl{display:none}
 .cbwrap{flex:none;position:relative;z-index:2;width:min(100%,470px);margin:14px auto 6px}
@@ -876,18 +881,6 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .tpspec b{flex:1;height:100%;position:relative;background:repeating-linear-gradient(0deg,#ffb347 0 3px,#0000 3px 5px);clip-path:inset(var(--h,100%) 0 0 0);box-shadow:0 0 6px #ff9a2a55}
 .tpspec u{position:absolute;bottom:18px;width:calc((100% - 16px - 45%)/16);height:2px;background:#ffe3a8;text-decoration:none}
 .tpspec em{position:absolute;bottom:4px;font-style:normal;font-size:9px}
-/* Kassettenradio: Lichtleisten oben, Leuchtringe, Schalter DISCO */
-.kbst{position:absolute;top:52px;width:76px;height:9px;display:flex;gap:3px}
-.kbst.l{left:24px}.kbst.r{right:24px}
-.kbst i{flex:1;border-radius:2px;background:var(--c);opacity:.15}
-.kbst i.g{box-shadow:0 0 8px var(--c)}
-.kbring{position:absolute;top:112px;width:92px;height:92px;border-radius:50%;border:3px solid var(--c,#ff3b2f);box-shadow:0 0 14px var(--c,#ff3b2f),inset 0 0 8px var(--c,#ff3b2f);opacity:0;pointer-events:none}
-.kbring.l{left:3px}.kbring.r{right:3px}
-.rock{width:38px;height:18px;border-radius:4px;background:#111;box-shadow:inset 0 0 0 2px #444;position:relative;overflow:hidden}
-.rock::after{content:"";position:absolute;left:3px;top:3px;width:15px;height:12px;border-radius:2px;background:#5a1a12;transition:left .12s,background .12s}
-.lit .rock::after{left:20px;background:#ff3b2f;box-shadow:0 0 8px #ff3b2f}
-.kb .losw{left:22px;top:234px;color:#9a9da3}
-.kb .lokino{right:22px;top:236px;color:#9a9da3}
 /* Kino */
 #kino{position:fixed;inset:0;z-index:60;background:#000;display:none;touch-action:none}
 #kino.show{display:block}
@@ -1015,17 +1008,16 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
     <div class="tpbtns" id="tpBtns"><button data-k="menu" aria-label="Menü zurück"><span>MENÜ</span></button><button data-k="play" aria-label="Abspielen/Pause"><span>▶❚❚</span></button><button data-k="prev" aria-label="Zurück"><span>◀◀</span></button><button data-k="next" aria-label="Weiter"><span>▶▶</span></button></div>
   </div></div>
   <div class="kbwrap hidden" id="kbwrap"><div class="kb" id="kb">
-    <div class="handle"></div>
-    <div class="keys" id="kbKeys"><div class="key" data-k="rec" style="left:0">●</div><div class="key play" data-k="play" style="left:26px">▶</div><div class="key" data-k="rew" style="left:52px">◀◀</div><div class="key" data-k="ff" style="left:78px">▶▶</div><div class="key" data-k="stop" style="left:104px">■</div><div class="key" data-k="ej" style="left:130px">⏏</div></div>
-    <div class="body"></div><div class="spk l"><i></i></div><div class="spk r"><i></i></div><div class="dial"><b id="kbDial"></b></div>
-    <div class="bay"></div>
-    <div class="door open" id="kbDoor"><div class="slot" id="kbSlot"></div><div class="glass"></div><div class="lip"></div></div>
-    <div class="leds" id="kbLeds"><i></i><i></i><i></i><i></i><i></i><i></i><i class="o"></i><i class="o"></i></div>
-    <div class="lbl">bTUNES · STEREO</div>
-    <div class="kbst l"><i style="--c:#ff3b2f"></i><i style="--c:#ff7a2e"></i><i style="--c:#ffb02e"></i><i style="--c:#ffe14a"></i></div>
-    <div class="kbst r"><i style="--c:#5dff6a"></i><i style="--c:#2ee0c8"></i><i style="--c:#3aa0ff"></i><i style="--c:#a05dff"></i></div>
-    <div class="kbring l"></div><div class="kbring r"></div>
-    <button class="losw" data-lo="sw" aria-label="Lichtorgel"><span class="rock"></span><small>DISCO</small></button><button class="lokino" data-lo="kino" aria-label="Kino-Modus"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    <svg class="dev" viewBox="0 14 380 282" font-family="system-ui" font-weight="800"><defs><linearGradient id="kdal" x2="0" y2="1"><stop stop-color="#f1f0ec"/><stop offset=".5" stop-color="#cfcdc7"/><stop offset="1" stop-color="#a9a69f"/></linearGradient><linearGradient id="kdwo" x2="1"><stop stop-color="#5a2f17"/><stop offset=".5" stop-color="#8d5229"/><stop offset="1" stop-color="#4d2812"/></linearGradient><radialGradient id="kdvu" cx=".5" cy="1" r="1.1"><stop stop-color="#fff2c4"/><stop offset=".7" stop-color="#f6d98e"/><stop offset="1" stop-color="#d9ab54"/></radialGradient><pattern id="kdbr" width="4" height="3" patternUnits="userSpaceOnUse"><path d="M0 .5h4" stroke="#fff" stroke-opacity=".28" stroke-width=".7"/><path d="M0 2h4" stroke="#000" stroke-opacity=".05" stroke-width=".7"/></pattern></defs>
+      <ellipse cx="190" cy="289" rx="182" ry="8" fill="#0009"/><rect x="4" y="18" width="16" height="268" rx="4" fill="url(#kdwo)"/><rect x="360" y="18" width="16" height="268" rx="4" fill="url(#kdwo)"/><path d="M8 30q5 60 0 120t2 130M371 26q-5 70 0 130t-3 120M13 24q-3 90 1 160t-1 98" fill="none" stroke="#2c1407" stroke-opacity=".45"/>
+      <rect x="18" y="22" width="344" height="262" fill="url(#kdal)"/><rect x="18" y="22" width="344" height="262" fill="url(#kdbr)"/><path d="M18 22.5h344" stroke="#fff"/><path d="M18 282.5h344" stroke="#0004" stroke-width="3"/>
+      <rect x="26" y="32" width="224" height="158" rx="9" fill="#141516"/><rect x="33" y="39" width="210" height="144" rx="5" fill="#241f1b"/><g fill="#57504a"><circle cx="107" cy="107" r="9"/><circle cx="178" cy="107" r="9"/></g>
+      <g transform="translate(256 32)"><rect width="102" height="66" rx="5" fill="#0b0b0c"/><rect x="3" y="3" width="96" height="60" rx="3" fill="url(#kdvu)"/><path d="M14 36Q51 8 88 36" fill="none" stroke="#2a241a" stroke-width="1.4"/><path d="M67 23.5Q79 28 88 36" fill="none" stroke="#c01a0c" stroke-width="3.5"/><path d="M14 36L10 31" stroke="#2a241a" stroke-width="1.2"/><path d="M27 28L24 22" stroke="#2a241a" stroke-width="1.2"/><path d="M40 23L38 17" stroke="#2a241a" stroke-width="1.2"/><path d="M54 22L54 15" stroke="#2a241a" stroke-width="1.2"/><path d="M67 24L70 18" stroke="#2a241a" stroke-width="1.2"/><path d="M79 29L83 24" stroke="#2a241a" stroke-width="1.2"/><path d="M88 36L93 32" stroke="#2a241a" stroke-width="1.2"/><text x="24" y="50" font-size="9" fill="#2a241a">VU</text></g><g transform="translate(256 104)"><rect width="102" height="66" rx="5" fill="#0b0b0c"/><rect x="3" y="3" width="96" height="60" rx="3" fill="url(#kdvu)"/><path d="M14 36Q51 8 88 36" fill="none" stroke="#2a241a" stroke-width="1.4"/><path d="M67 23.5Q79 28 88 36" fill="none" stroke="#c01a0c" stroke-width="3.5"/><path d="M14 36L10 31" stroke="#2a241a" stroke-width="1.2"/><path d="M27 28L24 22" stroke="#2a241a" stroke-width="1.2"/><path d="M40 23L38 17" stroke="#2a241a" stroke-width="1.2"/><path d="M54 22L54 15" stroke="#2a241a" stroke-width="1.2"/><path d="M67 24L70 18" stroke="#2a241a" stroke-width="1.2"/><path d="M79 29L83 24" stroke="#2a241a" stroke-width="1.2"/><path d="M88 36L93 32" stroke="#2a241a" stroke-width="1.2"/><text x="24" y="50" font-size="9" fill="#2a241a">VU</text></g>
+      <g font-size="7.5" fill="#3a3833"><text x="310" y="191">ZÄHLER</text><text x="285" y="272" text-anchor="middle">LICHT</text><text x="334" y="272" text-anchor="middle">KINO</text><text x="190" y="271" font-size="7">STEREO DECK</text></g></svg>
+    <div class="door open" id="kbDoor"><div class="slot" id="kbSlot"></div><div class="glass"></div><div class="lip">bTUNES</div></div><div class="kbglow" id="kbGlow"></div>
+    <div class="kbvu" style="top:21px"><u></u><b></b></div><div class="kbvu" style="top:93px"><u></u><b></b></div><div class="kbcnt" id="kbCnt"><i><b></b></i><i><b></b></i><i><b></b></i></div>
+    <div id="kbKeys"><button class="key" data-k="rew" aria-label="Zurück" style="left:27px"><svg viewBox="0 0 10 10"><path d="M5 1v8L0 5zM10 1v8L5 5z"/></svg></button><button class="key" data-k="play" aria-label="Abspielen" style="left:72px"><svg viewBox="0 0 10 10"><path d="M1.5 0 9.5 5l-8 5z"/></svg></button><button class="key" data-k="ff" aria-label="Weiter" style="left:117px"><svg viewBox="0 0 10 10"><path d="M0 1v8l5-4zM5 1v8l5-4z"/></svg></button><button class="key" data-k="stop" aria-label="Stopp" style="left:162px"><svg viewBox="0 0 10 10"><path d="M1 1h8v8H1z"/></svg></button><button class="key" data-k="ej" aria-label="Auswerfen und Album wählen" style="left:207px"><svg viewBox="0 0 10 10"><path d="M5 0l5 6H0zM0 7.6h10V10H0z"/></svg></button><button class="key sm" data-k="shuf" style="left:28px"><i></i>ZUFALL</button><button class="key sm" data-k="rep" style="left:109px"><i></i><span id="kbRep">REPEAT</span></button></div>
+    <button class="kdsw" data-lo="sw" aria-label="Lichtorgel"><i></i></button><button class="lokino" data-lo="kino" aria-label="Kino-Modus"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
   </div></div>
   <div class="cbwrap hidden" id="cbwrap"><div class="cb" id="cb">
     <svg class="cable" viewBox="0 0 42 208"><path d="M20 14C40 16 34 70 33 110s3 70 1 112" fill="none" stroke="#0a0a0b" stroke-width="5" stroke-linecap="round"/><path d="M19 13C39 15 33 70 32 110s3 70 1 112" fill="none" stroke="#4a4a50" stroke-width="1.4" stroke-linecap="round"/><rect x="10" y="7" width="15" height="13" rx="3" fill="#1a1a1c"/><rect x="10" y="9" width="15" height="2" fill="#55555c"/></svg>
@@ -4148,7 +4140,7 @@ function fitMain(){
   const pb=parseFloat(getComputedStyle(m).paddingBottom)||0;
   const last=[...m.children].filter(c=>!c.classList.contains('hidden')).pop();
   const over=Math.max(m.scrollHeight-m.clientHeight,last?Math.ceil(last.getBoundingClientRect().bottom-(m.getBoundingClientRect().bottom-pb)):0);
-  if(over>0)dk.style.width=Math.max(tp||kb?240:180,dk.offsetWidth-Math.ceil(over/(tp?0.758:cb?1.063:kb?0.716:0.92))-2)+'px';
+  if(over>0)dk.style.width=Math.max(tp||kb?240:180,dk.offsetWidth-Math.ceil(over/(tp?0.758:cb?1.063:kb?0.742:0.92))-2)+'px';
   if(kb){kbScale();cbScale();}
   if(tp&&window.tpRender)tpRender(true);
 }
@@ -4178,7 +4170,7 @@ function tpSettings(){return{type:'list',title:'Einstellungen',sel:0,items:[
     run:()=>{const o=['first','always','off'],m=store.get('jingle','first');store.set('jingle',o[(o.indexOf(m)+1)%3]);tpRender();}},
   {label:'Startmelodie anhören',leaf:true,run:()=>{playJingle();}},
   {label:'Plattenspieler zeigen',leaf:true,run:()=>{setMode('deck');}},
-  {label:'Kassettenradio zeigen',leaf:true,run:()=>{setMode('kass');}},
+  {label:'Kassettendeck zeigen',leaf:true,run:()=>{setMode('kass');}},
   {label:'CD-Spieler zeigen',leaf:true,run:()=>{setMode('cd');}}]};}
 function tpAlbum(a){return tpTracks(a.name,a.tracks,a.tracks);}
 function tpTracks(title,list,queueList){return{type:'list',title,sel:0,empty:'Keine Titel',items:list.map((t,i)=>({label:t.title,leaf:true,sub:t.dur?fmt(t.dur):'',
@@ -4299,7 +4291,7 @@ function tpSet(on){setMode(on?'tp':'deck');}
   $('#modeBtn').oncontextmenu=e=>e.preventDefault();
   $('#modeBtn').onclick=()=>{if(lpDone){lpDone=false;return;}
     const o=['deck','tp','kass','cd','auto'],m=o[(o.indexOf(PMODE)+1)%o.length];setMode(m);
-    toast({deck:'Plattenspieler',tp:'Taschen-Player',kass:'Kassettenradio',cd:'CD-Spieler',auto:'Automatisch: Gerät nach Erscheinungsjahr'}[m]);};
+    toast({deck:'Plattenspieler',tp:'Taschen-Player',kass:'Kassettendeck',cd:'CD-Spieler',auto:'Automatisch: Gerät nach Erscheinungsjahr'}[m]);};
   const w=$('#tpWheel');let g=null;
   const ang=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;};
   w.addEventListener('pointerdown',e=>{if(e.target.closest('#tpOk'))return;w.setPointerCapture(e.pointerId);g={last:ang(e),acc:0};w.classList.add('turn');});
@@ -4326,10 +4318,11 @@ function tpSet(on){setMode(on?'tp':'deck');}
   window.tpBack=tpBack;
 })();
 
-/* ===================== KASSETTENRADIO =====================
+/* ===================== KASSETTENDECK =====================
    Dritte Ansicht im Platten-Reiter: Beim Albumwechsel fällt die bedruckte Kassette ins Fach,
-   die Klappe schließt, Play rastet ein und die Spulen drehen sich (kleine Spule schneller). */
-var KB={on:false,album:undefined,cas:null,ready:false,chain:Promise.resolve(),ang:[0,0],p:0,raf:0,ledT:0,pk:[-1,-1],flash:0};
+   die Klappe schließt, Play rastet ein, die Spulen drehen sich (kleine Spule schneller),
+   zwei Zeiger schlagen aus und das Zählwerk läuft. */
+var KB={on:false,album:undefined,cas:null,ready:false,chain:Promise.resolve(),ang:[0,0],p:0,raf:0,vu:[0,0],pk:[-1,-1],flash:0};
 const kbCovers=new Map();
 let kbAC=null;
 function kbNoise(dur,f,vol){
@@ -4350,11 +4343,11 @@ function kbMatte(url){
     im.onload=()=>{try{
       const c=document.createElement('canvas');c.width=c.height=300;const g=c.getContext('2d');
       const s=Math.min(im.naturalWidth,im.naturalHeight);
-      g.filter='saturate(.78) contrast(.84) brightness(1.06)';
+      g.filter='saturate(.92) contrast(.93) brightness(1.04)';
       g.drawImage(im,(im.naturalWidth-s)/2,(im.naturalHeight-s)/2,s,s,0,0,300,300);g.filter='none';
       if(!kbGrain){kbGrain=document.createElement('canvas');kbGrain.width=kbGrain.height=300;const gg=kbGrain.getContext('2d'),id=gg.createImageData(300,300);
         for(let i=0;i<id.data.length;i+=4){const v=200+Math.random()*55;id.data[i]=id.data[i+1]=id.data[i+2]=v;id.data[i+3]=255;}gg.putImageData(id,0,0);}
-      g.globalCompositeOperation='multiply';g.globalAlpha=.55;g.drawImage(kbGrain,0,0);
+      g.globalCompositeOperation='multiply';g.globalAlpha=.4;g.drawImage(kbGrain,0,0);
       res(c.toDataURL('image/jpeg',.88));}catch(e){res(url);}};
     im.onerror=()=>res(null);im.src=url;});
 }
@@ -4368,41 +4361,26 @@ function kbPrint(aid){let h=0;for(const ch of String(aid))h=(h*31+ch.charCodeAt(
 const kbCut=(s,n)=>(s=String(s||'')).length>n?s.slice(0,n-1)+'…':s;
 let kbId=0;
 function kbCassette(a,img){
-  const mode=img?kbPrint(a.id):'sticker',id='kc'+(++kbId),full=mode==='full';
-  const shell=`<linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#1f1f22"/></linearGradient>`;
-  let label;
-  if(mode==='sticker'){
-    const band=['#c0542d','#2f4f9a','#2f6f3a','#8a3a8a','#b8862b'][(a.name.length+a.artist.length)%5];
-    label=`<rect x="16" y="12" width="268" height="118" rx="6" fill="#efe6d2"/>
-     <rect x="16" y="12" width="268" height="18" rx="6" fill="${band}"/><rect x="16" y="22" width="268" height="8" fill="${band}"/>
-     <text x="26" y="25" font-family="system-ui" font-weight="800" font-size="10" fill="#fff" letter-spacing="1.5">bTUNES · C-60</text>
-     <text x="274" y="25" text-anchor="end" font-family="system-ui" font-weight="800" font-size="12" fill="#fff">A</text>
-     <text x="26" y="51" font-family="'Permanent Marker','Segoe Print','Comic Sans MS',cursive" font-size="15" fill="#1d2a6a">${esc(kbCut(a.name,22))}</text>
-     <text x="274" y="51" text-anchor="end" font-family="'Permanent Marker','Segoe Print','Comic Sans MS',cursive" font-size="10" fill="#1d2a6a">${esc(kbCut(a.artist,18))}</text>
-     <line x1="26" y1="56" x2="274" y2="56" stroke="#c9bfa8"/>
-     ${img?`<image href="${img}" x="22" y="64" width="34" height="34" preserveAspectRatio="xMidYMid slice"/>`:''}<rect x="22" y="64" width="34" height="34" fill="none" stroke="#0003"/>
-     <text x="261" y="90" text-anchor="middle" font-family="system-ui" font-weight="800" font-size="9" fill="#8a7e66">60</text>`;
-  }else{
-    const area=full?'<rect x="2" y="2" width="296" height="186" rx="10"/>':'<rect x="16" y="12" width="268" height="118" rx="6"/>';
-    const [ix,iy,iw]=full?[2,-53,296]:[16,-79,268];
-    label=`<clipPath id="${id}a">${area}</clipPath>
-     <g clip-path="url(#${id}a)"><image href="${img}" x="${ix}" y="${iy}" width="${iw}" height="${iw}" preserveAspectRatio="xMidYMid slice"/></g>
-     ${full?'':'<rect x="16" y="12" width="268" height="118" rx="6" fill="none" stroke="#0004"/>'}
-     <rect x="${full?2:16}" y="${full?2:12}" width="${full?296:268}" height="20" rx="${full?10:6}" fill="#0000004d"/>
-     <text x="26" y="${full?16:26}" font-family="system-ui" font-weight="800" font-size="10" fill="#fff" fill-opacity=".92" letter-spacing="1">${esc(kbCut(a.artist.toUpperCase()+' · '+a.name,40))}</text>
-     <text x="274" y="${full?16:26}" text-anchor="end" font-family="system-ui" font-weight="900" font-size="12" fill="#fff" fill-opacity=".92">A</text>`;
-  }
-  const hub=`<svg viewBox="-14 -14 28 28"><circle r="13.5" fill="#f4f4f4" stroke="#bdbdbd"/><circle r="7.5" fill="#222"/>${[0,60,120,180,240,300].map(d=>`<rect x="-1.6" y="-7.5" width="3.2" height="4" fill="#d8d8d8" transform="rotate(${d})"/>`).join('')}<circle r="2" cy="-10.5" fill="#bdbdbd"/></svg>`;
-  return `<div class="kcas"><svg viewBox="0 0 300 190"><defs>${shell}<clipPath id="${id}w"><rect x="60" y="62" width="180" height="44" rx="20"/></clipPath></defs>
-   <rect x="2" y="2" width="296" height="186" rx="10" fill="url(#${id}s)"/>${label}
-   <rect x="58" y="60" width="184" height="48" rx="22" fill="#1d1d20" fill-opacity=".92"/>
-   <g clip-path="url(#${id}w)"><rect x="60" y="62" width="180" height="44" fill="#14110e"/>
-     <circle class="packL" cx="86" cy="84" r="40" fill="#4a2c18"/><circle class="packR" cx="214" cy="84" r="16" fill="#4a2c18"/></g>
-   <rect x="60" y="62" width="180" height="44" rx="20" fill="none" stroke="#ffffff22"/>
-   <path d="M60 188 L80 140 L220 140 L240 188 Z" fill="${full?'#00000059':'#2f2f33'}"/>
-   <g fill="#111"><rect x="98" y="168" width="10" height="10" rx="2"/><rect x="192" y="168" width="10" height="10" rx="2"/><rect x="130" y="164" width="40" height="14" rx="2"/><circle cx="88" cy="160" r="4"/><circle cx="212" cy="160" r="4"/></g>
-   <line x1="70" y1="183" x2="230" y2="183" stroke="#5a341c" stroke-width="2.5"/>
-   <g fill="${full?'#0006':'#555'}"><circle cx="12" cy="12" r="3"/><circle cx="288" cy="12" r="3"/><circle cx="12" cy="178" r="3"/><circle cx="288" cy="178" r="3"/><circle cx="150" cy="150" r="3"/></g>
+  const mode=kbPrint(a.id),id='kc'+(++kbId),full=!!img&&mode==='full',clear=mode==='sticker';          // Etikett, ganz bedruckt oder durchsichtig
+  const col=['#c0542d','#2f4f9a','#2f6f3a','#8a3a8a','#b8862b'][(a.name.length+a.artist.length)%5],hand="'Permanent Marker','Segoe Print','Comic Sans MS',cursive";
+  const scr=(x,y)=>`<g transform="translate(${x} ${y})"><circle r="4.6" fill="#0006"/><circle r="4" fill="#b4b9be"/><path d="M-2.4 0h4.8M0-2.4v4.8" stroke="#222" stroke-width="1.1"/></g>`;
+  const pic=(x,y,w)=>img?`<image href="${img}" x="${x}" y="${y}" width="${w}" height="${w}" preserveAspectRatio="xMidYMid slice"/>`:'';
+  const area=full?'<rect x="1" y="1" width="298" height="189" rx="9"/>':clear?'<rect x="16" y="11" width="268" height="42" rx="4"/>':'<rect x="16" y="12" width="268" height="116" rx="6"/>';
+  const label=full?`${pic(0,-54,300)}<rect x="0" y="0" width="300" height="24" fill="#0007"/><text x="20" y="16.500" font-family="system-ui" font-weight="800" font-size="11" fill="#fff">${esc(kbCut(a.artist+' · '+a.name,42))}</text>`
+    :clear?`<rect x="16" y="11" width="268" height="42" fill="#fbf6ea"/>${pic(img?200:300,-10,84)}<text x="24" y="28" font-family="${hand}" font-size="13.500" fill="#1c2f73">${esc(kbCut(a.name,img?19:28))}</text><path d="M24 33h${img?168:250}" stroke="${col}"/><text x="24" y="46" font-family="${hand}" font-size="10" fill="#1c2f73">${esc(kbCut(a.artist,img?26:38))}</text>`
+    :`<rect x="16" y="12" width="268" height="116" fill="#efe6d2"/>${pic(16,-76+36,268)}${img?'':'<path d="M24 52h252M24 118h252" stroke="#c9bfa8"/>'}<rect x="16" y="12" width="268" height="24" fill="#fbf6ea"/><path d="M16 36h268" stroke="${col}" stroke-width="2"/><text x="25" y="28.500" font-family="${hand}" font-size="12.500" fill="#1c2f73">${esc(kbCut(a.artist+' – '+a.name,32))}</text><text x="276" y="29" text-anchor="end" font-family="system-ui" font-weight="900" font-size="13" fill="${col}">A</text>`;
+  const hub=`<svg viewBox="-17 -17 34 34"><circle r="16.500" fill="#f3f1ea" stroke="#b9b5a8"/><circle r="10.500" fill="#17130f"/>${[0,60,120,180,240,300].map(d=>`<path d="M-1.900-10.800h3.800v4.200h-3.800z" fill="#f3f1ea" transform="rotate(${d})"/>`).join('')}<circle cy="-13.700" r="1.500" fill="#a9a596"/></svg>`;
+  return `<div class="kcas"><svg viewBox="0 0 300 191"><defs><linearGradient id="${id}s" x2="0" y2="1"><stop stop-color="${clear?'#b9c4cc':'#3d3f44'}"/><stop offset="1" stop-color="${clear?'#7f8b95':'#1b1c1f'}"/></linearGradient>
+   <radialGradient id="${id}t"><stop offset=".4" stop-color="#3b2114"/><stop offset=".9" stop-color="#5e3823"/><stop offset="1" stop-color="#2a170d"/></radialGradient>
+   <clipPath id="${id}l">${area}</clipPath><clipPath id="${id}w">${clear?'<rect x="6" y="56" width="288" height="80"/>':'<rect x="62" y="58" width="176" height="52" rx="26"/>'}</clipPath></defs>
+   <rect x="1" y="1" width="298" height="189" rx="9" fill="url(#${id}s)"${clear?' fill-opacity=".78"':''}/><rect x="2" y="2" width="296" height="187" rx="8" fill="none" stroke="#ffffff50"/>
+   <g clip-path="url(#${id}l)">${label}</g>
+   ${clear?'<rect x="6" y="56" width="288" height="80" rx="4" fill="#0e151a66"/>':'<rect x="60" y="56" width="180" height="56" rx="28" fill="#0b0b0c"/><rect x="62" y="58" width="176" height="52" rx="26" fill="#2a2320"/>'}
+   <g clip-path="url(#${id}w)"><circle class="packL" cx="95" cy="84" r="44" fill="url(#${id}t)"/><circle class="packR" cx="205" cy="84" r="17" fill="url(#${id}t)"/></g>
+   <path d="M130 66h40M130 102h40" stroke="#ffffff70" stroke-width=".8"/><path d="M134 99v3M142 99v3M150 99v3M158 99v3M166 99v3" stroke="#ffffffa0" stroke-width=".9"/>
+   <path d="M58 190l12-46h160l12 46z" fill="${full?'#0008':clear?'#5d6972c0':'#2c2e32'}" stroke="#ffffff38"/><path d="M75 149h150" stroke="#fff3"/>
+   <g fill="#070707"><circle cx="92" cy="172" r="5.500"/><circle cx="208" cy="172" r="5.500"/><rect x="112" y="166" width="10" height="11" rx="2"/><rect x="178" y="166" width="10" height="11" rx="2"/></g><rect x="134" y="180" width="32" height="8" fill="#b4895c"/><path d="M64 187h172" stroke="#4b2b1a" stroke-width="2.600"/>
+   ${scr(9.500,9.500)}${scr(290.500,9.500)}${scr(10,180)}${scr(290,180)}${scr(150,157)}<path d="M9 1h120L62 190H9a8 8 0 0 1-8-8V9a8 8 0 0 1 8-8z" fill="#ffffff12"/>
   </svg><i class="khub l">${hub}</i><i class="khub r">${hub}</i></div>`;
 }
 const kbWait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -4417,7 +4395,7 @@ function kbProgress(){
   let before=0;for(let k=0;k<i;k++)before+=w[k];
   return Math.max(0,Math.min(1,(before+Math.min(1,dur?pos/dur:0)*w[i])/tot));
 }
-const KR0=15,KR1=41;
+const KR0=17,KR1=45;
 function kbRadii(p){const a=KR0*KR0,b=KR1*KR1-a;return [Math.sqrt(a+(1-p)*b),Math.sqrt(a+p*b)];}
 function kbDrawTape(force){
   const c=KB.cas;if(!c)return;const [l,r]=kbRadii(KB.p);
@@ -4426,7 +4404,9 @@ function kbDrawTape(force){
 }
 function kbKeys(){
   if(!KB.on)return;const playing=!!S.playing&&!!curTrack()&&KB.ready;
-  document.querySelectorAll('#kbKeys .key').forEach(k=>{const d=k.dataset.k;if(d==='play')k.classList.toggle('dn',playing);else if(!k._tap)k.classList.remove('dn');});
+  document.querySelectorAll('#kbKeys .key').forEach(k=>{const d=k.dataset.k;if(d==='play')k.classList.toggle('dn',playing);else if(!k._tap)k.classList.remove('dn');
+    if(d==='shuf')k.classList.toggle('an',!!S.shuffle);if(d==='rep')k.classList.toggle('an',S.repeat>0);});
+  $('#kbRep').textContent=S.repeat===1?'REPEAT 1':'REPEAT';
 }
 /* Album gewechselt → alte Kassette raus, neue rein */
 function kbSync(){
@@ -4473,20 +4453,24 @@ function kbLoop(ts){
     if(spin){const [l,r]=kbRadii(KB.p);KB.ang[0]+=spin*dt*3600/l;KB.ang[1]+=spin*dt*3600/r;}
     kbDrawTape();
   }
-  KB.ledT+=dt;
-  if(KB.ledT>.09){KB.ledT=0;const lv=playing?(.45+.35*Math.sin(ts/130)+.25*Math.random())*8:0;
-    document.querySelectorAll('#kbLeds i').forEach((e,i)=>e.classList.toggle('on',i<lv));
-    const pulse=playing?1+Math.max(0,Math.sin(ts/80))*.05+Math.random()*.02:1;
-    document.querySelectorAll('.kb .spk i').forEach(s=>s.style.transform=`scale(${pulse.toFixed(3)})`);
-    $('#kbDial').style.left=(12+KB.p*76).toFixed(1)+'%';}
-  if(playing||KB.flash>0)KB.raf=requestAnimationFrame(kbLoop);
-  else{kbLast=0;document.querySelectorAll('#kbLeds i').forEach(e=>e.classList.remove('on'));}
+  // Zeiger: mit Lichtorgel nach der echten Musik, sonst nachempfunden; schnell hoch, träge zurück
+  const real=LO.light&&!!LO.src,bt=Math.pow(.5+.5*Math.cos(ts/500*Math.PI*2),3);
+  const lv=!playing?[0,0]:real?[LO.b*.75+LO.lm*.3,LO.hm*.6+LO.t*.35+LO.b*.15]:[.36+.42*bt+.1*Math.sin(ts/113),.32+.36*bt+.14*Math.sin(ts/171+1)];
+  let mv=0;document.querySelectorAll('.kbvu b').forEach((e,i)=>{const x=KB.vu[i],y=x+(Math.min(1,lv[i])-x)*Math.min(1,dt*(lv[i]>x?17:5));KB.vu[i]=y;mv=Math.max(mv,y);e.style.transform=`rotate(${(-46+92*y).toFixed(1)}deg)`;});
+  kbCount();
+  if(playing||KB.flash>0||mv>.01)KB.raf=requestAnimationFrame(kbLoop);else kbLast=0;
+}
+/* Bandzählwerk: drei Rollen, die letzte läuft stufenlos */
+function kbCount(){
+  const n=KB.cas?KB.p*999:0;document.querySelectorAll('#kbCnt b').forEach((e,i)=>{
+    const d=n/Math.pow(10,2-i),k=Math.floor(d)%10,lo=n%Math.pow(10,2-i)/Math.pow(10,2-i),f=i===2?d%1:Math.max(0,(lo-(i?.9:.99))*(i?10:100));   // Übertrag wie bei echten Rollen
+    if(e._k!==k){e._k=k;e.textContent=k+'\n'+(k+1)%10;}e.style.transform=`translateY(${(-17*f).toFixed(1)}px)`;});
 }
 function kbTap(k){const el=document.querySelector(`#kbKeys [data-k="${k}"]`);if(!el)return;el._tap=1;el.classList.add('dn');kbKlack();
   setTimeout(()=>{el._tap=0;kbKeys();},160);}
 function kbPress(k){
   const t=curTrack();
-  if(k==='rec'){kbTap(k);toast('Aufnehmen geht nicht – Löschschutz ist rausgebrochen 😉');return;}
+  if(k==='shuf'||k==='rep'){kbTap(k);$(k==='rep'?'#bRep':'#bShuf').click();setTimeout(kbKeys,150);return;}
   if(k==='ej'){kbTap(k);if(KB.cas){$('#kbDoor').classList.add('open');kbDoorSnd();KB.cas.animate([{transform:'translateY(0)'},{transform:'translateY(-20px)'}],{duration:180,easing:'ease-out',fill:'forwards'});}
     setTimeout(()=>{if(KB.cas&&KB.album===(curTrack()||{}).albumId){/* nichts gewählt: Kassette bleibt halb draußen, bis ein Album kommt */}openLib();},380);return;}
   if(k==='play'){if(!t){kbTap(k);openLib();return;}if(!S.playing){kbKlack();$('#bPlay').click();}return;}
@@ -4495,7 +4479,7 @@ function kbPress(k){
 }
 function kbScale(){
   if(!KB.on)return;const w=$('#kbwrap'),s=w.clientWidth/380;
-  $('#kb').style.transform=`scale(${s})`;w.style.height=(272*s)+'px';
+  $('#kb').style.transform=`scale(${s})`;w.style.height=(282*s)+'px';
 }
 (function kbWire(){
   $('#kbKeys').addEventListener('pointerdown',e=>{const k=e.target.closest('.key');if(k)kbPress(k.dataset.k);});
@@ -4629,7 +4613,7 @@ function autoCheck(){if(PMODE!=='auto')return;const v=autoView();if(v&&v!==PVIEW
 /* ===================== KASSETTENHAUFEN =====================
    Im Kassettenmodus öffnet die Kiste einen Haufen zufälliger Alben als bedruckte Kassetten.
    Man kann sie mit dem Finger verschieben und anschubsen, „Wühlen“ wirft alles durcheinander,
-   Antippen nimmt eine Kassette in die Hand, „Einlegen“ steckt sie ins Kassettenradio. */
+   Antippen nimmt eine Kassette in die Hand, „Einlegen“ steckt sie ins Kassettendeck. */
 const PL={open:false,items:[],z:10,pick:null,load:0,raf:0};
 const PL_N=16;
 function plSize(){const st=$('#plStage');return{W:st.clientWidth,H:st.clientHeight,cw:Math.round(Math.min(st.clientWidth*.5,230))};}
@@ -4881,10 +4865,9 @@ function loDraw(off){
     if(show){const bs=sp.querySelectorAll('b');bs.forEach((e,i)=>{e.style.setProperty('--h',((1-LO.bands[i])*100).toFixed(1)+'%');});}
   }
   if(KB.on){
-    document.querySelectorAll('.kbst i').forEach((e,i)=>{const x=lit?LO.bands[i*2]:0;e.style.opacity=(.15+x*.85).toFixed(2);e.classList.toggle('g',x>.45);});
-    const l=document.querySelector('.kbring.l'),r=document.querySelector('.kbring.r');
-    if(lit&&LO.beat>.95){const c=LO.pal[(Math.random()*4)|0];l.style.setProperty('--c',c);r.style.setProperty('--c',LO.pal[((Math.random()*4)|0)]);}
-    l.style.opacity=(lit?LO.b:0).toFixed(2);r.style.opacity=(lit?Math.min(1,LO.t*1.2):0).toFixed(2);
+    const g=$('#kbGlow'),v=document.querySelectorAll('.kbvu u');
+    if(lit&&LO.beat>.95){g.style.setProperty('--c',LO.pal[(Math.random()*4)|0]);v.forEach((e,i)=>e.style.setProperty('--c',LO.pal[(i+((Math.random()*4)|0))%4]));}
+    g.style.opacity=(lit?LO.b*.95:0).toFixed(2);v.forEach((e,i)=>e.style.opacity=(lit?.35+(i?LO.t:LO.lm)*.6:0).toFixed(2));
   }
 }
 function loSwitches(){document.querySelectorAll('[data-lo="sw"]').forEach(b=>b.classList.toggle('lit',LO.light));}
