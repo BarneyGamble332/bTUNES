@@ -51,4 +51,4 @@ jobs:
           gh release delete linux-latest --yes --cleanup-tag || true
           gh release create linux-latest desktop/dist/*.AppImage desktop/dist/*.rpm \
             --title "bTUNES (Linux)" \
-            --notes "Neueste Linux-Version. AppImage: herunterladen, ausfuehrbar machen, starten. Fedora: .rpm installieren (sudo dnf install ./bTUNES-*.rpm)."
+            --notes "Neueste Linux-Version. AppImage: herunterladen, ausfuehrbar machen, starten. Fedora: .rpm installieren (sudo rpm -Uvh --nosignature bTUNES-*.rpm)."

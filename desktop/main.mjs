@@ -1,5 +1,6 @@
 // bTUNES für Linux: Fenster, Zugriff auf Musikordner, Cover, Podcast-Downloads.
 // Die Oberfläche ist dieselbe index.html wie in der Android-App.
+import { createHash } from 'node:crypto';
 import { app, BrowserWindow, ipcMain, dialog, shell, nativeImage, session } from 'electron';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -77,11 +78,13 @@ function epgHeaders() {
 const REL = 'https://api.github.com/repos/BarneyGamble332/btunes/releases/tags/linux-latest';
 const vnum = v => String(v).split('.').map(x => parseInt(x, 10) || 0);
 const newer = (a, b) => { const x = vnum(a), y = vnum(b); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+const updSums = new Map();                          // Download-Adresse → SHA-256 laut GitHub
 ipcMain.handle('updCheck', async () => {
   const r = await fetch(REL, { headers: { 'User-Agent': 'bTUNES', Accept: 'application/vnd.github+json' } });
   if (!r.ok) throw new Error('GitHub antwortet nicht (' + r.status + ')');
   const j = await r.json(), assets = j.assets || [];
   const rpm = assets.find(a => /\.rpm$/.test(a.name)), img = assets.find(a => /\.AppImage$/.test(a.name));
+  for (const a of [rpm, img]) if (a) updSums.set(a.browser_download_url, String(a.digest || '').replace(/^sha256:/, ''));
   const m = ((rpm || img || {}).name || '').match(/bTUNES-([\d.]+)\./);
   const latest = m ? m[1] : null, current = app.getVersion();
   return { current, latest, newer: !!latest && newer(latest, current), kind: process.env.APPIMAGE ? 'appimage' : 'rpm',
@@ -95,17 +98,24 @@ async function fetchTo(url, file, ev) {
   for await (const chunk of r.body) { out.write(chunk); done += chunk.length; if (done - last > 1e6) { last = done; ev.sender.send('updProgress', { done, total }); } }
   await new Promise(ok => out.end(ok));
 }
+/* Nur installieren, was wirklich unverändert von GitHub kommt */
+async function verify(url, file) {
+  const want = updSums.get(url), h = createHash('sha256');
+  if (want) for await (const c of fs.createReadStream(file)) h.update(c);
+  if (!want || h.digest('hex') !== want) { try { fs.unlinkSync(file); } catch (e) {} throw new Error('Prüfsumme stimmt nicht – Update abgebrochen'); }
+}
 ipcMain.handle('updInstall', async (ev, url) => {
   if (process.env.APPIMAGE) {                       // AppImage: Datei ersetzen und neu starten
     const tgt = process.env.APPIMAGE, tmp = tgt + '.neu';
-    await fetchTo(url, tmp, ev); fs.chmodSync(tmp, 0o755); fs.renameSync(tmp, tgt);
+    await fetchTo(url, tmp, ev); await verify(url, tmp); fs.chmodSync(tmp, 0o755); fs.renameSync(tmp, tgt);
     app.relaunch({ execPath: tgt }); app.exit(0); return { ok: true };
   }
   const tmp = path.join(app.getPath('temp'), 'bTUNES-update.rpm');   // rpm: direkt mit rpm (ohne Fedora-Paketquellen), Linux fragt nach dem Passwort (pkexec)
-  await fetchTo(url, tmp, ev);
+  await fetchTo(url, tmp, ev); await verify(url, tmp);
+  // Ab Fedora 44 lehnt rpm unsignierte Pakete ab; die Echtheit haben wir oben über die Prüfsumme geprüft
   const { spawn } = await import('node:child_process');
-  const code = await new Promise(ok => { const p = spawn('pkexec', ['rpm', '-U', '--replacepkgs', tmp], { stdio: 'ignore' }); p.on('error', () => ok(-1)); p.on('exit', ok); });
-  if (code !== 0) return { ok: false, cmd: 'sudo rpm -Uvh ' + tmp };
+  const code = await new Promise(ok => { const p = spawn('pkexec', ['rpm', '-U', '--nosignature', '--replacepkgs', tmp], { stdio: 'ignore' }); p.on('error', () => ok(-1)); p.on('exit', ok); });
+  if (code !== 0) return { ok: false, cmd: 'sudo rpm -Uvh --nosignature ' + tmp };
   app.relaunch(); app.exit(0); return { ok: true };
 });
 app.whenReady().then(() => { allowCors(); epgHeaders(); createWindow(); });
