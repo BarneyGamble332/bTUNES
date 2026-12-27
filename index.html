@@ -3462,7 +3462,8 @@ function crateOpen(){
   if(!albums.length){toast('Noch keine Musik eingelesen');return;}
   const ov=$('#crateOv');crate.open=true;crateIdx=-1;
   $('#cvT').textContent='';$('#cvA').textContent='';$('#cvLoad').textContent='Suche Platten…';
-  ov.classList.add('show');crateSize();crateFill();pushNav('crate');
+  ov.classList.add('show');crateSize();crateFill();pushNav('crate');shkStart();
+  if(NATIVE&&!store.get('shkTip',false)){store.set('shkTip',true);setTimeout(()=>toast('Tipp: Handy schütteln wühlt die Kiste durch'),1500);}
   clearTimeout(crate.hideT);crate.hideT=setTimeout(()=>{if(crate.open)$('#main').style.visibility='hidden';},450);
 }
 function crateClose(){$('#crateOv').classList.remove('show');crate.open=false;crate.loadId++;nav=nav.filter(x=>x!=='crate');clearTimeout(crate.hideT);$('#main').style.visibility='';}
@@ -4670,8 +4671,9 @@ async function plOpen(){
   if(!albums.length){toast('Noch keine Musik eingelesen');return;}
   PL.open=true;$('#pileOv').classList.add('show');pushNav('pile');
   const md=plMode();$('#plTitle').textContent={auto:'Wühlhaufen',cd:'CD-Haufen',kass:'Kassettenhaufen'}[md];
-  document.querySelector('#pileOv .pl-hint').textContent=({auto:'Platten, Kassetten und CDs',cd:'CDs',kass:'Kassetten'}[md])+' mit dem Finger verschieben · Antippen zum Rausnehmen';
+  document.querySelector('#pileOv .pl-hint').textContent=({auto:'Platten, Kassetten und CDs',cd:'CDs',kass:'Kassetten'}[md])+(NATIVE?' verschieben oder Handy schütteln':' mit dem Finger verschieben')+' · Antippen zum Rausnehmen';
   if(!PL.items.length||PL.mode!==md)plFill();
+  shkStart();
 }
 function plClose(){PL.open=false;$('#pileOv').classList.remove('show');nav=nav.filter(x=>x!=='pile');plUnpick(true);}
 async function plFill(){
@@ -4734,13 +4736,51 @@ function plShake(){
   $('#plIn').onclick=plInsert;
   addEventListener('resize',()=>{if(!PL.open)return;const sz=plSize();$('#plStage').style.setProperty('--cw',sz.cw+'px');PL.items.forEach(it=>{it.cw=Math.round(sz.cw*it.f);it.el.style.width=it.cw+'px';plClamp(it,sz);plApply(it);});});
 })();
+/* Handy schütteln: Der Haufen rutscht wie echt gegen die Bewegung, bei jedem Umkehren wird neu gestapelt.
+   In der Plattenkiste blättert Schütteln kräftig weiter. Der Sensor läuft nur, solange Haufen oder Kiste offen sind. */
+const SHK={on:false,g:[0,0,0],dir:0,peak:0,last:0,n:0,snd:0};
+function shkStart(){
+  if(SHK.on||!window.DeviceMotionEvent)return;SHK.on=true;SHK.n=0;SHK.dir=0;SHK.peak=0;SHK.g=null;addEventListener('devicemotion',shkMove);
+}
+function shkMove(e){
+  if(!PL.open&&!crate.open){removeEventListener('devicemotion',shkMove);SHK.on=false;return;}
+  let a=e.acceleration,x,y,z;
+  if(a&&a.x!=null){x=a.x;y=a.y;z=a.z||0;}
+  else{a=e.accelerationIncludingGravity;if(!a||a.x==null)return;                // ohne eigenen Sensor: Schwerkraft herausrechnen
+    if(!SHK.g)SHK.g=[a.x,a.y,a.z||0];SHK.g=[a.x,a.y,a.z||0].map((v,i)=>SHK.g[i]*.9+v*.1);x=a.x-SHK.g[0];y=a.y-SHK.g[1];z=(a.z||0)-SHK.g[2];}
+  const w=((screen.orientation&&screen.orientation.angle)||0)*Math.PI/180,c=Math.cos(w),q=Math.sin(w);
+  const sx=x*c+y*q,sy=x*q-y*c,m=Math.hypot(x,y,z),now=performance.now();     // Bildschirm: x nach rechts, y nach unten
+  if(now-SHK.last>700){SHK.n=0;SHK.dir=0;SHK.peak=0;}
+  if(m<5)return;
+  SHK.last=now;SHK.peak=Math.max(SHK.peak,m);
+  if(PL.open&&!PL.pick){const k=.3*Math.min(3,(e.interval||16)/16);
+    for(const it of PL.items){if(it.el.classList.contains('lift'))continue;const f=.55+Math.random()*.9;
+      it.vx=Math.max(-46,Math.min(46,it.vx-sx*k*f));it.vy=Math.max(-46,Math.min(46,it.vy-sy*k*f+(Math.random()-.5)*Math.abs(z)*k));
+      it.vr=Math.max(-14,Math.min(14,it.vr+(Math.random()-.5)*m*.14));}
+    plRun();}
+  const main=Math.abs(sx)>Math.abs(sy)?sx:sy,d=Math.sign(Math.abs(main)>Math.abs(z)*.6?main:z);
+  if(d&&d!==SHK.dir&&m>7){SHK.dir=d;SHK.n++;const hard=Math.min(1,SHK.peak/25);SHK.peak=0;
+    if(SHK.n>1)shkHit(hard);}
+}
+function shkHit(h){
+  if(PL.open&&!PL.pick){
+    if(PL.z>800){PL.items.slice().sort((a,b)=>a.el.style.zIndex-b.el.style.zIndex).forEach((it,i)=>it.el.style.zIndex=10+i);PL.z=10+PL.items.length;}
+    const n=2+Math.round(h*4);for(let i=0;i<n;i++){const it=PL.items[Math.floor(Math.random()*PL.items.length)];if(it&&!it.el.classList.contains('lift'))it.el.style.zIndex=++PL.z;}
+    for(let i=0;i<2+h*3;i++)setTimeout(()=>kbNoise(.03+.02*Math.random(),900+Math.random()*2200,.14+.2*h),Math.random()*110);
+  }else if(crate.open&&!crate.drag&&!crate.anim&&(crate.list||[]).length>2&&SHK.n%2===0){
+    const L=crate.list.length,to=(Math.round(crate.pos)+3+Math.floor(Math.random()*(L-4)))%L;crate.snap=Math.max(0,to);crate.vel=0;crateKick();
+    kbNoise(.05,1200,.3);
+  }else return;
+  try{navigator.vibrate&&navigator.vibrate(Math.round(8+h*14));}catch(e){}
+}
 /* Schwung ausrollen lassen (Reibung wie auf einem Tisch) */
 function plRun(){if(!PL.raf)PL.raf=requestAnimationFrame(plStep);}
-function plStep(){
+function plStep(ts){
   PL.raf=0;const sz=plSize();let busy=false;
+  const k=ts-PL.ts<100?Math.max(.25,(ts-PL.ts)/16.67):1;PL.ts=ts;                 // gleich schnell auf 60 und 120 Hz
   for(const it of PL.items){if(it===PL.pick)continue;
     if(Math.abs(it.vx)+Math.abs(it.vy)+Math.abs(it.vr)<.05){it.vx=it.vy=it.vr=0;continue;}
-    it.x+=it.vx;it.y+=it.vy;it.r+=it.vr;it.vx*=.9;it.vy*=.9;it.vr*=.88;
+    it.x+=it.vx*k;it.y+=it.vy*k;it.r+=it.vr*k;const fr=Math.pow(.9,k);it.vx*=fr;it.vy*=fr;it.vr*=Math.pow(.88,k);
     const bx=it.x,by=it.y;plClamp(it,sz);if(bx!==it.x)it.vx*=-.4;if(by!==it.y)it.vy*=-.4;
     plApply(it);busy=true;}
   if(busy)PL.raf=requestAnimationFrame(plStep);
