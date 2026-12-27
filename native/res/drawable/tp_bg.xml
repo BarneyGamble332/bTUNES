@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gehäuse des Taschen-Players: orangefarbenes Alu -->
+<!-- Gehäuse des Taschen-Players: graues Metall -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item><shape android:shape="rectangle">
-        <gradient android:angle="300" android:startColor="#FFD98243" android:centerColor="#FFB25A23" android:endColor="#FF83401A" />
+        <gradient android:angle="300" android:startColor="#FF6F7983" android:centerColor="#FF474F58" android:endColor="#FF2B3137" />
         <corners android:radius="24dp" />
     </shape></item>
     <item><shape android:shape="rectangle">

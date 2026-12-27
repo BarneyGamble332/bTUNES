@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Display: dunkles Bernstein-LCD -->
+<!-- Display: dunkles Farbdisplay -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <gradient android:angle="270" android:startColor="#FF221B10" android:endColor="#FF120E07" />
+    <gradient android:angle="270" android:startColor="#FF10222E" android:endColor="#FF0A151D" />
     <corners android:radius="10dp" />
-    <stroke android:width="1.5dp" android:color="#FF5A2A0E" />
+    <stroke android:width="1.5dp" android:color="#FF0B0D0F" />
 </shape>
