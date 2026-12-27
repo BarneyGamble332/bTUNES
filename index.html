@@ -684,24 +684,26 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .tptm{display:flex;justify-content:space-between;font-size:10px;margin-top:3px;font-variant-numeric:tabular-nums}
 .tpempty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:12px;font-size:12px}
 /* Drehrad: gerändelter Metallring, in der Mitte unter Glas die Festplatte (Druck darauf = OK) */
-.tpwheel{left:64px;top:284px;width:212px;height:212px;border-radius:50%;cursor:grab;touch-action:none}
+.tpwheel{left:59px;top:279px;width:222px;height:222px;border-radius:50%;cursor:grab;touch-action:none}
 .tpwheel>*{position:absolute;border-radius:50%}
-.tpwheel .knurl{inset:0;background:radial-gradient(circle closest-side,#0000 71%,#14171a 71.5% 73%,#0000 74% 91%,#0006 92%,#0000 93%),repeating-conic-gradient(#59616a 0 1.5deg,#23282d 1.5deg 3deg);box-shadow:0 6px 12px #000a;will-change:transform}
-.tpwheel .knurl::before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle closest-side,#0000 76%,#3b424a 77%)}
-.tpwheel .knurl::after{content:"";position:absolute;left:101px;top:10px;width:10px;height:17px;border-radius:5px;background:linear-gradient(#ff9a5a,#d9530f);box-shadow:0 0 0 1.5px #1a1d20}
-.tpwheel .shine{inset:0;pointer-events:none;background:conic-gradient(from 300deg,#ffffff55,#fff0 12% 40%,#0005 50%,#fff0 62% 88%,#ffffff55);-webkit-mask:radial-gradient(circle closest-side,#0000 73%,#000 74%);mask:radial-gradient(circle closest-side,#0000 73%,#000 74%)}
+.tpwheel .knurl{inset:0;background:radial-gradient(circle closest-side,#0000 61%,#14171a 61.5% 63%,#0000 64% 91%,#0006 92%,#0000 93%),repeating-conic-gradient(#59616a 0 1.5deg,#23282d 1.5deg 3deg);box-shadow:0 6px 12px #000a;will-change:transform}
+.tpwheel .knurl::before{content:"";position:absolute;inset:9px;border-radius:50%;background:radial-gradient(circle closest-side,#0000 67%,#3b424a 68%)}
+.tpwheel .hit{inset:-17px}
+.tpwheel .knurl::after{content:"";position:absolute;left:105px;top:12px;width:12px;height:22px;border-radius:5px;background:linear-gradient(#ff9a5a,#d9530f);box-shadow:0 0 0 1.5px #1a1d20}
+.tpwheel .shine{inset:0;pointer-events:none;background:conic-gradient(from 300deg,#ffffff55,#fff0 12% 40%,#0005 50%,#fff0 62% 88%,#ffffff55);-webkit-mask:radial-gradient(circle closest-side,#0000 63%,#000 64%);mask:radial-gradient(circle closest-side,#0000 63%,#000 64%)}
 .tpwheel.turn{cursor:grabbing}
-.tpok{inset:31px;overflow:hidden;cursor:pointer;background:#1a1e22;box-shadow:inset 0 0 0 3px #0c0e10,0 0 0 1.5px #59616a;transition:transform .08s}
-.tpok:active{transform:scale(.975)}
+.tpok{inset:42px;overflow:hidden;cursor:pointer;background:#1a1e22;box-shadow:inset 0 0 0 3px #0c0e10,0 0 0 1.5px #59616a;transition:transform .08s}
+.tpok:active{transform:none}
+.tpok:active .ok,.tpok .ok.dn{transform:scale(.92);filter:brightness(.8)}
 .tpok>*{position:absolute}
 .tpok .bed{inset:0;width:100%;height:100%}
-.tpok .plat{left:9px;top:9px;width:132px;height:132px;border-radius:50%;will-change:transform;
+.tpok .plat{left:8px;top:8px;width:122px;height:122px;border-radius:50%;will-change:transform;
   background:radial-gradient(circle closest-side,#0000 0 27%,#6c747c 27.500% 29%,#0000 30%),repeating-radial-gradient(circle closest-side,#ffffff12 0 1px,#0000 1px 3px),conic-gradient(#aeb7bf,#eef2f4 7%,#9ca5ad 13%,#c3cad0 25%,#8b949c 38%,#f4f7f8 50%,#98a1a9 57%,#c0c8ce 72%,#87909a 86%,#aeb7bf)}
-.tpok .plat i{position:absolute;left:47px;top:47px;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle at 50% 18%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle at 20% 68%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle at 80% 68%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle,#4c545c 4px,#dfe4e7 5px 60%,#8b949c)}
-.tpok .refl{left:9px;top:9px;width:132px;height:132px;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 5%,#ffffff70 10%,#fff0 16% 54%,#ffffff55 60%,#fff0 67%)}
-.tpok .arm{left:0;top:0;width:150px;height:150px;transform-origin:127px 126px;will-change:transform}
+.tpok .plat i{position:absolute;left:35px;top:35px;width:52px;height:52px;border-radius:50%;background:radial-gradient(circle at 50% 18%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle at 20% 68%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle at 80% 68%,#2a2f34 2.600px,#0000 3px),radial-gradient(circle,#4c545c 4px,#dfe4e7 5px 60%,#8b949c)}
+.tpok .refl{left:8px;top:8px;width:122px;height:122px;border-radius:50%;background:conic-gradient(from 20deg,#fff0 0 5%,#ffffff70 10%,#fff0 16% 54%,#ffffff55 60%,#fff0 67%)}
+.tpok .arm{left:0;top:0;width:138px;height:138px;transform-origin:116.800px 115.900px;will-change:transform}
 .tpok .glas{inset:0;border-radius:50%;background:linear-gradient(125deg,#ffffff50 8%,#ffffff10 30%,#fff0 31% 66%,#ffffff18 67% 76%,#fff0 77%);box-shadow:inset 0 5px 12px #000a}
-.tpok .ok{left:0;right:0;bottom:7px;text-align:center;font:900 10px system-ui;letter-spacing:.12em;color:#fff;text-shadow:0 1px 3px #000,0 0 2px #000}
+.tpok .ok{left:48px;top:48px;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font:900 13px system-ui;letter-spacing:.04em;color:#fff;background:radial-gradient(circle at 38% 30%,#ff9a5a,#e0600f 60%,#a83f08);box-shadow:0 0 0 2px #1a1d20,0 2px 5px #000b,inset 0 1px 0 #ffffff70;text-shadow:0 1px 2px #0008}
 .tpbtns{left:0;top:0;width:0;height:0}
 .tpbtns button{position:absolute;width:62px;height:34px;border:0;padding:0;border-radius:9px;color:#e9eef1;background:linear-gradient(#4a525b,#2a3036);box-shadow:0 0 0 1.5px #14171a,0 3px 4px #0007,inset 0 1px 0 #ffffff38;font:800 10px system-ui;letter-spacing:.06em;display:grid;place-items:center;cursor:pointer}
 .tpbtns button::before{content:"";position:absolute;inset:-6px}
@@ -882,7 +884,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
 .tp .lokino::before{content:"";position:absolute;inset:-9px}
 .tpled{left:233px;top:248px;width:8px;height:8px;border-radius:50%;background:#4a1d0a;pointer-events:none}
 .tpled.on{background:#ff8a3a;box-shadow:0 0 7px #ff7a2e}
-.tpring{left:60px;top:280px;width:220px;height:220px;border-radius:50%;border:3px solid var(--c,#ff7a2e);box-sizing:border-box;box-shadow:0 0 18px 4px var(--c,#ff7a2e),inset 0 0 8px var(--c,#ff7a2e);opacity:0;pointer-events:none}
+.tpring{left:54px;top:274px;width:232px;height:232px;border-radius:50%;border:3px solid var(--c,#ff7a2e);box-sizing:border-box;box-shadow:0 0 18px 4px var(--c,#ff7a2e),inset 0 0 8px var(--c,#ff7a2e);opacity:0;pointer-events:none}
 .tpspec{position:absolute;left:0;right:0;bottom:0;top:22px;display:none;padding:8px 8px 18px;gap:3%;align-items:flex-end;background:linear-gradient(180deg,#10222e,#0a151d);z-index:1}
 .tpspec.show{display:flex}
 .tpspec b{flex:1;height:100%;position:relative;background:repeating-linear-gradient(0deg,#0a151d00 0 3px,#0a151d 3px 5px),linear-gradient(0deg,#2fd0c0 0 35%,#ffd23a 65%,#ff5a2a 95%);clip-path:inset(var(--h,100%) 0 0 0)}
@@ -1012,14 +1014,14 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;heigh
       <g stroke="#0004" stroke-width="2" stroke-linecap="round"><path d="M7 60h9M7 67h9M7 74h9M60 7v8M67 7v8M74 7v8M324 60h9M324 67h9M324 74h9M280 7v8M273 7v8M266 7v8M7 458h9M7 451h9M7 444h9M60 503v8M67 503v8M74 503v8M324 458h9M324 451h9M324 444h9M280 503v8M273 503v8M266 503v8"/></g>
       <rect x="22" y="23" width="296" height="214" rx="11" fill="#0b0d0f"/><rect x="22.500" y="23.500" width="295" height="213" rx="10.500" fill="none" stroke="#ffffff30"/>
       <g fill="#dfe5e9"><text x="75" y="255.500" font-size="8" letter-spacing=".8">LICHT</text><text x="170" y="257" text-anchor="middle" font-size="14" font-style="italic" font-weight="900">bTUNES</text><text x="246" y="255" font-size="7" fill="#aeb8bf">HDD</text></g>
-      <circle cx="170" cy="390" r="112" fill="#1a1d20"/><circle cx="170" cy="390" r="111" fill="none" stroke="#ffffff25"/>
+      <circle cx="170" cy="390" r="115" fill="#1a1d20"/><circle cx="170" cy="390" r="114" fill="none" stroke="#ffffff25"/>
       <g transform="translate(30 390)"><circle r="5.5" fill="#14171a"/><circle r="4.6" fill="#a8b0b7"/><path d="M0-2.6 2.250-1.300v2.600L0 2.600-2.250 1.300v-2.600z" fill="#23282d"/></g><g transform="translate(310 390)"><circle r="5.5" fill="#14171a"/><circle r="4.6" fill="#a8b0b7"/><path d="M0-2.6 2.250-1.300v2.600L0 2.600-2.250 1.300v-2.600z" fill="#23282d"/></g></svg>
     <div class="tpscr" id="tpScr"><div class="tph"><i id="tpPl"></i><b id="tpTi">bTUNES</b><span class="bat"></span></div><div class="tpbody" id="tpBody"></div><div class="tpspec" id="tpSpec"></div></div>
     <button class="tpsl" data-lo="sw" aria-label="Lichtorgel"></button><div class="tpled" id="tpLed"></div><button class="lokino" data-lo="kino" aria-label="Kino-Modus"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     <div class="tpring" id="tpRing"></div>
-    <div class="tpwheel" id="tpWheel"><div class="knurl" id="tpKn"></div><div class="shine"></div><div class="tpok" id="tpOk" role="button" aria-label="OK">
+    <div class="tpwheel" id="tpWheel"><div class="hit"></div><div class="knurl" id="tpKn"></div><div class="shine"></div><div class="tpok" id="tpOk" role="button" aria-label="OK">
       <svg class="bed" viewBox="0 0 150 150"><rect width="150" height="150" fill="#2b3036"/><path d="M96 150q4-34 54-38v38z" fill="#1c6b4c"/><path d="M110 146v-14h18M118 150v-10h30M132 134h18" stroke="#7fd8ae" stroke-width="1.200" fill="none"/></svg>
-      <div class="plat" id="tpPlat"><i></i></div><div class="refl"></div><svg class="arm" id="tpArm" viewBox="0 0 150 150"><path d="M118 134 62 84l-7-1-2 5 8 3 50 49z" fill="#d9dee2" stroke="#5b636b"/><path d="M57 83l-9-3-2 5 9 4z" fill="#2a2f34"/><circle cx="127" cy="126" r="13" fill="#aab3ba" stroke="#4c545c"/><circle cx="127" cy="126" r="5" fill="#33393f"/></svg><div class="glas"></div><div class="ok">OK</div></div></div>
+      <div class="plat" id="tpPlat"><i></i></div><div class="refl"></div><svg class="arm" id="tpArm" viewBox="0 0 150 150"><path d="M118 134 62 84l-7-1-2 5 8 3 50 49z" fill="#d9dee2" stroke="#5b636b"/><path d="M57 83l-9-3-2 5 9 4z" fill="#2a2f34"/><circle cx="127" cy="126" r="13" fill="#aab3ba" stroke="#4c545c"/><circle cx="127" cy="126" r="5" fill="#33393f"/></svg><div class="glas"></div><div class="ok" id="tpOkL">OK</div></div></div>
     <div class="tpbtns" id="tpBtns"><button data-k="menu" aria-label="Menü zurück" style="left:24px;top:276px">MENÜ</button><button data-k="play" aria-label="Abspielen/Pause" style="left:254px;top:276px"><svg viewBox="0 0 24 24"><path d="M2 4v16l11-8zM15 4h3v16h-3zM20 4h3v16h-3z"/></svg></button><button data-k="prev" aria-label="Zurück" style="left:24px;top:470px"><svg viewBox="0 0 24 24"><path d="M3 4h3v16H3zM21 4v16L7 12z"/></svg></button><button data-k="next" aria-label="Weiter" style="left:254px;top:470px"><svg viewBox="0 0 24 24"><path d="M18 4h3v16h-3zM3 4v16l14-8z"/></svg></button></div>
   </div></div>
   <div class="kbwrap hidden" id="kbwrap"><div class="kb" id="kb">
@@ -4235,9 +4237,10 @@ function tpClick(){
 function tpScale(){
   if(!TP.on)return;const w=$('#tpwrap'),k=w.clientWidth/340;$('#tp').style.transform=`scale(${k})`;w.style.height=(522*k)+'px';
 }
-/* Festplatte unter dem Glas: läuft mit der Musik an und aus, der Arm wandert mit dem Lied nach innen
-   und zuckt beim Nachladen; die Lampe zeigt die Zugriffe */
-const HP={v:0,ang:0,arm:0,seek:0,next:0,raf:0,last:0,wh:0,led:false};
+/* Festplatte unter dem Glas: läuft mit der Musik an und aus, der Arm wandert mit dem Lied von außen nach innen
+   und zuckt beim Nachladen; die Lampe zeigt die Zugriffe. Mit Lichtorgel tanzt der Arm: Er schlägt nur bei kräftigen
+   Schlägen aus, abwechselnd nach innen und außen, und nach einem Wechsel (Einsatz, Refrain, Pause) ein paar Takte lang stärker. */
+const HP={v:0,ang:0,arm:-39,off:0,dir:1,avg:0,fast:0,slow:0,boost:0,hitT:0,up:false,seek:0,next:0,raf:0,last:0,wh:0,led:false};
 function hpTurn(d){HP.wh+=d;$('#tpKn').style.transform=`rotate(${HP.wh.toFixed(1)}deg)`;}
 function hpKick(){if(!HP.raf&&TP.on)HP.raf=requestAnimationFrame(hpLoop);}
 function hpLoop(ts){
@@ -4246,11 +4249,25 @@ function hpLoop(ts){
   HP.v+=((run?1:0)-HP.v)*Math.min(1,dt*(run?1.3:1.1));if(!run&&HP.v<.01)HP.v=0;
   if(HP.v){HP.ang=(HP.ang+HP.v*dt*560)%360;$('#tpPlat').style.transform=`rotate(${HP.ang.toFixed(1)}deg)`;}
   let pos=S.pos||0;if(S.playing)pos+=Date.now()-lastPosAt;const dur=S.dur||(t&&t.dur)||0,pr=dur?Math.min(1,pos/dur):0;
-  if(run&&ts>HP.next){HP.seek=ts+180+Math.random()*420;HP.next=HP.seek+1500+Math.random()*4000;}     // ab und zu wird nachgeladen
-  const busy=run&&ts<HP.seek,aim=!run&&!HP.v?9:busy?-3-Math.random()*19:-2-pr*18;                     // geparkt außerhalb der Scheibe
-  HP.arm+=(aim-HP.arm)*Math.min(1,dt*(busy?26:7));$('#tpArm').style.transform=`rotate(${HP.arm.toFixed(2)}deg)`;
+  const dance=run&&LO.light&&!!LO.src;let busy=false;
+  if(dance){hpBeat(ts,dt);busy=ts-HP.hitT<110;}
+  else{HP.off=0;if(run&&ts>HP.next){HP.seek=ts+180+Math.random()*420;HP.next=HP.seek+1500+Math.random()*4000;}busy=run&&ts<HP.seek;}     // ab und zu wird nachgeladen
+  const base=-29+pr*23,aim=!run&&!HP.v?-39:dance?Math.max(-31,Math.min(-4,base+HP.off)):busy?-6-Math.random()*23:base;                   // -39 = geparkt neben der Scheibe
+  HP.arm+=(aim-HP.arm)*Math.min(1,dt*(dance?30:busy?26:7));$('#tpArm').style.transform=`rotate(${HP.arm.toFixed(2)}deg)`;
   if(busy!==HP.led){HP.led=busy;$('#tpLed').classList.toggle('on',busy);}
   if(run||HP.v||Math.abs(aim-HP.arm)>.05)HP.raf=requestAnimationFrame(hpLoop);else HP.last=0;
+}
+/* Kräftige Schläge und Wechsel aus der laufenden Musik heraushören */
+function hpBeat(ts,dt){
+  const r=LO.raw,lo=(r[0]+r[1]+r[2]+r[3])/4;let all=0;for(let i=0;i<16;i++)all+=r[i]/16;
+  const mix=(a,x,t)=>a+(x-a)*Math.min(1,dt/t);
+  HP.fast=mix(HP.fast,all,.35);HP.slow=mix(HP.slow,all,4);
+  if(HP.slow>.02&&Math.abs(HP.fast-HP.slow)>HP.slow*.4&&ts-HP.boost>4000)HP.boost=ts;      // deutlicher Wechsel in der Lautstärke
+  const hot=ts-HP.boost<2600&&HP.boost>0,k=lo/Math.max(.03,HP.avg),up=k>(hot?1.25:1.55)&&lo>.12;
+  if(up&&!HP.up&&ts-HP.hitT>210){const kraft=Math.min(1,(k-1.2)/1.3);HP.hitT=ts;HP.dir=-HP.dir;
+    const base=HP.arm-HP.off;if(base>-10)HP.dir=-1;else if(base<-26)HP.dir=1;                // am Rand immer zur freien Seite
+    HP.off=HP.dir*(8+(hot?14:9)*kraft);}
+  HP.up=up;HP.avg=mix(HP.avg,lo,.9);HP.off*=Math.exp(-dt*4.200);
 }
 function tpRender(fresh){
   if(!TP.on)return;
@@ -4330,12 +4347,15 @@ function tpSet(on){setMode(on?'tp':'deck');}
     toast({deck:'Plattenspieler',tp:'Festplatten-Player',kass:'Kassettendeck',cd:'CD-Spieler',auto:'Automatisch: Gerät nach Erscheinungsjahr'}[m]);};
   const w=$('#tpWheel');let g=null;
   const ang=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI;};
-  w.addEventListener('pointerdown',e=>{if(e.target.closest('#tpOk'))return;w.setPointerCapture(e.pointerId);g={last:ang(e),acc:0};w.classList.add('turn');});
-  w.addEventListener('pointermove',e=>{if(!g)return;let a=ang(e),d=a-g.last;if(d>180)d-=360;if(d<-180)d+=360;g.last=a;g.acc+=d;hpTurn(d);
+  // Drehen geht überall auf dem Rad, auch wenn der Daumen auf der Scheibe oder knapp neben dem Ring ansetzt. Kurzes Tippen auf die Scheibe = OK
+  w.addEventListener('pointerdown',e=>{w.setPointerCapture(e.pointerId);const ok=!!e.target.closest('#tpOk');g={x:e.clientX,y:e.clientY,last:ang(e),acc:0,ok,mv:false,t:performance.now()};if(ok)$('#tpOkL').classList.add('dn');});
+  w.addEventListener('pointermove',e=>{if(!g)return;
+    if(!g.mv){if(Math.hypot(e.clientX-g.x,e.clientY-g.y)<(g.ok?12:4))return;g.mv=true;g.last=ang(e);w.classList.add('turn');$('#tpOkL').classList.remove('dn');return;}
+    const q=w.getBoundingClientRect(),a=ang(e);if(Math.hypot(e.clientX-q.left-q.width/2,e.clientY-q.top-q.height/2)<q.width*.12){g.last=a;return;}      // ganz in der Mitte springt der Winkel
+    let d=a-g.last;if(d>180)d-=360;if(d<-180)d+=360;g.last=a;g.acc+=d;hpTurn(d);
     const STEP=22;while(g.acc>=STEP){g.acc-=STEP;tpMove(1);}while(g.acc<=-STEP){g.acc+=STEP;tpMove(-1);}});
-  const up=()=>{g=null;w.classList.remove('turn');};
+  const up=e=>{const h=g;g=null;w.classList.remove('turn');$('#tpOkL').classList.remove('dn');if(h&&h.ok&&!h.mv&&e.type==='pointerup'){tpClick();tpSelect();}};
   w.addEventListener('pointerup',up);w.addEventListener('pointercancel',up);
-  $('#tpOk').onclick=e=>{e.stopPropagation();tpClick();tpSelect();};
   $('#tpBtns').onclick=e=>{const b=e.target.closest('[data-k]');if(!b)return;const k=b.dataset.k;
     if(k==='menu'){if(TP.stack.length>1){TP.stack.pop();tpRender(true);}}
     else if(k==='play')$('#bPlay').click();else if(k==='prev')ctl('prev');else if(k==='next')ctl('next');};
